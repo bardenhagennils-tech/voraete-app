@@ -55,13 +55,17 @@
   <div class="card">
     <b>Neuer Artikel</b>
     <div class="frow">
-      <input name="aname" id="fName" placeholder="Name (z. B. Mehl)">
+      <input name="aname" id="fName" placeholder="Name (z. B. Mehl)" style="width:100%">
+    </div>
+    <div class="frow">
       <input id="fMenge" placeholder="Menge" inputmode="decimal">
       <select id="fEinheit"><option>g</option><option>kg</option><option>ml</option><option>l</option><option>Stk</option><option>Pkg</option><option>Gl</option><option>Ds</option><option>El</option><option>Tl</option></select>
-      <input id="fMindest" placeholder="Mindest" inputmode="decimal">
+      <input id="fMindest" placeholder="Mindest" inputmode="decimal" title="Mindestbestand">
+    </div>
+    <div class="frow">
       <select id="fOrt"></select>
-      <input id="fMhd" type="date">
-      <button class="primary" onclick="addItem()">＋ Hinzufügen</button>
+      <input id="fMhd" type="date" title="Mindesthaltbarkeitsdatum">
+      <button class="primary" onclick="addItem()" style="flex:none">＋ Hinzufügen</button>
     </div>
   </div>
   <div class="tools">
@@ -79,7 +83,7 @@
   <div id="cookOut"></div>
 </dialog>
 <script>
-const APP_VERSION = 'v1-basis';
+const APP_VERSION = 'v1b-formular';
 const TKEY = 'gh-token';
 const USER_KEY = 'rezepte-user-v1';
 const LKEY = 'voraete-app-v1';
