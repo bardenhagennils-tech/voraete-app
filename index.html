@@ -44,6 +44,10 @@
   dialog { border:none; border-radius:14px; padding:1rem; max-width:90vw; }
   dialog::backdrop { background:rgba(0,0,0,.4); }
   #cookOut { font-size:.85rem; margin-top:.5rem; white-space:pre-wrap; }
+  #scanOverlay { position:fixed; inset:0; background:#000; z-index:100; display:none; flex-direction:column; }
+  #scanOverlay video { flex:1; width:100%; object-fit:cover; }
+  #scanBar { color:#fff; text-align:center; padding:.7rem; font-size:.9rem; }
+  #scanBar button { margin-left:.5rem; }
 </style>
 </head>
 <body>
@@ -69,6 +73,7 @@
     </div>
   </div>
   <div class="tools">
+    <button onclick="scanStart()">📷 Barcode scannen</button>
     <button onclick="kochenDialog()">👨‍🍳 Aus Rezept kochen</button>
     <button onclick="ortDialog()">＋ Lagerort</button>
   </div>
@@ -76,6 +81,10 @@
   <p class="hint">🔴 = unter Mindestbestand · 🟠 = MHD in den nächsten 3 Tagen · ＋/− ändert die Menge. „Aus Rezept kochen“ zieht Zutaten vom Vorrat ab und legt Fehlendes auf die Einkaufsliste.</p>
 </main>
 <div id="sync" onclick="syncNow()">–</div>
+<div id="scanOverlay">
+  <video id="scanVideo" autoplay playsinline muted></video>
+  <div id="scanBar"><span id="scanInfo">Kamera startet …</span><button onclick="scanStop()">Schließen</button></div>
+</div>
 <dialog id="cookDlg">
   <b>👨‍🍳 Aus Rezept kochen</b>
   <div class="frow"><select id="cookSel" style="flex:1"></select></div>
@@ -83,7 +92,7 @@
   <div id="cookOut"></div>
 </dialog>
 <script>
-const APP_VERSION = 'v1b-formular';
+const APP_VERSION = 'v1c-scanner';
 const TKEY = 'gh-token';
 const USER_KEY = 'rezepte-user-v1';
 const LKEY = 'voraete-app-v1';
@@ -325,6 +334,59 @@ async function fehltAufListe(rezeptId, fehlt) {
   d.updatedAt = Date.now(); d.by = userName();
   const put = await pushFile(LIST_FILE, d, 'Fehlende Zutaten aus ' + rezeptId + ' auf die Einkaufsliste');
   if (put.ok) syncLabel('Einkaufsliste aktualisiert');
+}
+
+let scanStream = null, scanInt = null;
+async function scanStart() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('Kamera wird von diesem Browser nicht unterstützt.'); return; }
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+  } catch (e) { alert('Kamera-Zugriff verweigert oder nicht möglich.'); return; }
+  const v = $('scanVideo');
+  v.srcObject = scanStream;
+  $('scanOverlay').style.display = 'flex';
+  if (!('BarcodeDetector' in window)) {
+    $('scanInfo').textContent = 'Barcode-Erkennung wird von diesem Browser leider nicht unterstützt.';
+    return;
+  }
+  const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+  $('scanInfo').textContent = 'Barcode in den Rahmen halten …';
+  scanInt = setInterval(async () => {
+    try {
+      const codes = await det.detect(v);
+      if (codes && codes.length) { const code = codes[0].rawValue; scanStop(); handleBarcode(code); }
+    } catch (e) {}
+  }, 400);
+}
+function scanStop() {
+  if (scanInt) clearInterval(scanInt); scanInt = null;
+  if (scanStream) scanStream.getTracks().forEach(t => t.stop()); scanStream = null;
+  $('scanOverlay').style.display = 'none';
+}
+function handleBarcode(code) {
+  const bc = prompt('Barcode erkannt: ' + code + '\nBarcode (ggf. anpassen):', code);
+  if (!bc) return;
+  $('scanInfo').textContent = 'Suche Produkt …';
+  $('scanOverlay').style.display = 'flex';
+  fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(bc.trim()) + '.json')
+    .then(r => r.json())
+    .then(d => {
+      $('scanOverlay').style.display = 'none';
+      let name = d && d.product ? (d.product.product_name_de || d.product.product_name || '') : '';
+      if (!name) name = prompt('Produkt nicht gefunden. Wie heißt der Artikel?');
+      if (!name) return;
+      $('fName').value = name;
+      $('fName').focus();
+      toastShort('Produkt übernommen, Menge und Lagerort ergänzen');
+    })
+    .catch(() => { $('scanOverlay').style.display = 'none'; const name = prompt('Produktabfrage fehlgeschlagen. Artikelname:'); if (name) $('fName').value = name; });
+}
+function toastShort(msg) {
+  const el = document.createElement('div');
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#333;color:#fff;padding:.5rem .9rem;border-radius:10px;font-size:.85rem;z-index:120;max-width:90vw;text-align:center';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
 }
 
 load();
