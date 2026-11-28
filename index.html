@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vorräte</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#b26a00">
+<style>
+  :root { --accent:#b26a00; --dark:#8a5200; --bg:#faf7f2; --card:#fff; --text:#2d2618; --muted:#8f8778; --line:#ece5d8; --red:#c62828; --orange:#ef6c00; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding-bottom:80px; }
+  header { background:var(--accent); color:#fff; padding:1rem .9rem .9rem; position:relative; }
+  header h1 { margin:0; font-size:1.2rem; }
+  #userName { position:absolute; top:.6rem; right:.7rem; font-size:.75rem; opacity:.85; cursor:pointer; }
+  main { max-width:640px; margin:0 auto; padding:.8rem; }
+  input, select, button { font:inherit; padding:.5rem .6rem; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--text); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.7rem; margin-bottom:.8rem; }
+  .frow { display:flex; gap:.35rem; flex-wrap:wrap; margin-top:.35rem; }
+  .frow input, .frow select { flex:1; min-width:0; }
+  .frow input[name=aname] { flex:2 1 100%; }
+  button.primary { background:var(--accent); color:#fff; border:none; font-weight:600; }
+  .ort-head { display:flex; align-items:center; margin:1rem 0 .4rem; }
+  .ort-head b { font-size:1rem; }
+  .ort-head button { margin-left:auto; font-size:.75rem; padding:.2rem .5rem; }
+  .item { display:flex; align-items:center; gap:.5rem; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.55rem .65rem; margin-bottom:.35rem; }
+  .item.warn { border-color:var(--red); box-shadow:0 0 0 1px var(--red); }
+  .item.soon { border-color:var(--orange); }
+  .item .txt { flex:1; min-width:0; }
+  .item .name { word-break:break-word; font-weight:500; }
+  .item .sub { color:var(--muted); font-size:.8rem; }
+  .badge { font-size:.68rem; color:#fff; background:var(--red); border-radius:6px; padding:.05rem .35rem; margin-right:.25rem; }
+  .badge.orange { background:var(--orange); }
+  .qty { display:flex; align-items:center; gap:.25rem; flex:none; }
+  .qty button { width:2rem; padding:.35rem 0; text-align:center; }
+  .qty input { width:3.2rem; text-align:center; padding:.4rem .2rem; }
+  .item button.del { border:none; background:none; color:var(--muted); font-size:1rem; padding:.2rem .3rem; cursor:pointer; }
+  .tools { display:flex; gap:.4rem; flex-wrap:wrap; margin:.8rem 0; }
+  .tools button { font-size:.85rem; padding:.45rem .7rem; }
+  #sync { position:fixed; bottom:0; left:0; right:0; background:var(--dark); color:#fff; text-align:center; font-size:.75rem; padding:.45rem; cursor:pointer; }
+  .empty { color:var(--muted); text-align:center; padding:1.2rem .5rem; }
+  .hint { font-size:.8rem; color:var(--muted); margin-top:.6rem; }
+  dialog { border:none; border-radius:14px; padding:1rem; max-width:90vw; }
+  dialog::backdrop { background:rgba(0,0,0,.4); }
+  #cookOut { font-size:.85rem; margin-top:.5rem; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📦 Vorräte</h1>
+  <span id="userName" onclick="renameUser()">👤</span>
+</header>
+<main>
+  <div class="card">
+    <b>Neuer Artikel</b>
+    <div class="frow">
+      <input name="aname" id="fName" placeholder="Name (z. B. Mehl)">
+      <input id="fMenge" placeholder="Menge" inputmode="decimal">
+      <select id="fEinheit"><option>g</option><option>kg</option><option>ml</option><option>l</option><option>Stk</option><option>Pkg</option><option>Gl</option><option>Ds</option><option>El</option><option>Tl</option></select>
+      <input id="fMindest" placeholder="Mindest" inputmode="decimal">
+      <select id="fOrt"></select>
+      <input id="fMhd" type="date">
+      <button class="primary" onclick="addItem()">＋ Hinzufügen</button>
+    </div>
+  </div>
+  <div class="tools">
+    <button onclick="kochenDialog()">👨‍🍳 Aus Rezept kochen</button>
+    <button onclick="ortDialog()">＋ Lagerort</button>
+  </div>
+  <div id="list"></div>
+  <p class="hint">🔴 = unter Mindestbestand · 🟠 = MHD in den nächsten 3 Tagen · ＋/− ändert die Menge. „Aus Rezept kochen“ zieht Zutaten vom Vorrat ab und legt Fehlendes auf die Einkaufsliste.</p>
+</main>
+<div id="sync" onclick="syncNow()">–</div>
+<dialog id="cookDlg">
+  <b>👨‍🍳 Aus Rezept kochen</b>
+  <div class="frow"><select id="cookSel" style="flex:1"></select></div>
+  <div class="frow"><button class="primary" onclick="cookDo()">Kochen</button><button onclick="closeDlg()">Abbrechen</button></div>
+  <div id="cookOut"></div>
+</dialog>
+<script>
+const APP_VERSION = 'v1-basis';
+const TKEY = 'gh-token';
+const USER_KEY = 'rezepte-user-v1';
+const LKEY = 'voraete-app-v1';
+const REPO = { owner: 'bardenhagennils-tech', repo: 'Rezepte-' };
+const DATA_FILE = 'plan/vorraete.json';
+const LIST_FILE = 'plan/einkaufsliste-app.json';
+const DEFAULT_ORTE = ['Kühlschrank', 'Vorratsschrank', 'Gefrierfach', 'Sonstiges'];
+let items = [], orte = [], dirty = false, busy = false, pushT = null, lastSync = 0;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; }
+function userName() { try { return (JSON.parse(localStorage.getItem(USER_KEY) || 'null') || {}).name || 'Gast'; } catch (e) { return 'Gast'; } }
+function renameUser() {
+  const n = prompt('Dein Name:', userName() === 'Gast' ? '' : userName());
+  if (n === null) return;
+  localStorage.setItem(USER_KEY, JSON.stringify({ name: n.trim().slice(0, 30), since: Date.now() }));
+  $('userName').textContent = '👤 ' + userName();
+}
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LKEY) || 'null');
+    if (d && Array.isArray(d.items)) { items = d.items; orte = d.orte || DEFAULT_ORTE; lastSync = d.updatedAt || 0; return; }
+  } catch (e) {}
+  orte = DEFAULT_ORTE.slice();
+}
+function saveLocal() {
+  localStorage.setItem(LKEY, JSON.stringify({ updatedAt: Date.now(), by: userName(), orte: orte, items: items }));
+  markDirty();
+}
+function markDirty() { dirty = true; clearTimeout(pushT); pushT = setTimeout(push, 1500); }
+
+async function api(path, opts) {
+  opts = opts || {};
+  const token = localStorage.getItem(TKEY);
+  const headers = Object.assign({}, opts.headers || {});
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  return fetch('https://api.github.com' + path, Object.assign({}, opts, { headers: headers }));
+}
+async function pull() {
+  if (busy || dirty) return;
+  const token = localStorage.getItem(TKEY);
+  if (!token || !navigator.onLine) { syncLabel('offline'); return; }
+  busy = true;
+  try {
+    const r = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + DATA_FILE + '?ref=main', { headers: { Accept: 'application/vnd.github.raw' } });
+    if (r.ok) {
+      const remote = JSON.parse(await r.text());
+      if ((remote.updatedAt || 0) > lastSync) {
+        items = remote.items || []; orte = remote.orte || DEFAULT_ORTE; lastSync = remote.updatedAt || 0;
+        localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: remote.by, orte: orte, items: items }));
+        render();
+        syncLabel('von ' + (remote.by || 'anderem Gerät'));
+      }
+    } else if (r.status === 404) syncLabel('neu');
+  } catch (e) { syncLabel('offline'); }
+  busy = false;
+}
+async function pushFile(path, data, msg) {
+  const head = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + path + '?ref=main');
+  let sha;
+  if (head.ok) sha = (await head.json()).sha;
+  else if (head.status !== 404) throw new Error('GitHub ' + head.status);
+  return api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + path, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: msg, content: btoa(unescape(encodeURIComponent(JSON.stringify(data)))), sha: sha, branch: 'main' })
+  });
+}
+async function push() {
+  if (busy) return;
+  const token = localStorage.getItem(TKEY);
+  if (!token || !navigator.onLine) return;
+  busy = true;
+  try {
+    const d = { updatedAt: Date.now(), by: userName(), orte: orte, items: items };
+    const put = await pushFile(DATA_FILE, d, 'Vorräte aktualisiert');
+    if (put.ok) { localStorage.setItem(LKEY, JSON.stringify(d)); dirty = false; lastSync = d.updatedAt; syncLabel('von ' + userName()); }
+  } catch (e) {}
+  busy = false;
+}
+function syncNow() { (dirty ? push() : pull()); }
+function syncLabel(txt) { $('sync').textContent = '🔄 ' + APP_VERSION + ' – ' + txt; }
+
+function addItem() {
+  const name = $('fName').value.trim();
+  if (!name) return;
+  items.push({ key: 'v-' + Date.now().toString(36), name: name, menge: $('fMenge').value.trim(), einheit: $('fEinheit').value, mindest: $('fMindest').value.trim(), ort: $('fOrt').value, mhd: $('fMhd').value || '' });
+  $('fName').value = ''; $('fMenge').value = ''; $('fMindest').value = ''; $('fMhd').value = '';
+  saveLocal(); render();
+}
+function bump(key, delta) {
+  const it = items.find(x => x.key === key);
+  if (!it) return;
+  const m = num(it.menge) + delta;
+  it.menge = (m < 0 ? 0 : Math.round(m * 100) / 100);
+  saveLocal(); render();
+}
+function delItem(key) { items = items.filter(it => it.key !== key); saveLocal(); render(); }
+function editItem(key) {
+  const it = items.find(x => x.key === key);
+  if (!it) return;
+  const n = prompt('Name:', it.name); if (n === null) return; it.name = n.trim() || it.name;
+  const m = prompt('Menge:', it.menge || ''); if (m !== null) it.menge = m.trim();
+  const mi = prompt('Mindestbestand:', it.mindest || ''); if (mi !== null) it.mindest = mi.trim();
+  const mh = prompt('MHD (JJJJ-MM-TT, leer = keins):', it.mhd || ''); if (mh !== null) it.mhd = mh.trim();
+  const o = prompt('Lagerort (' + orte.join(', ') + '):', it.ort || orte[0]); if (o !== null && o.trim()) it.ort = o.trim();
+  if (!orte.includes(it.ort)) { orte.push(it.ort); }
+  saveLocal(); render();
+}
+function ortDialog() {
+  const n = prompt('Neuer Lagerort:');
+  if (n && n.trim() && !orte.includes(n.trim())) { orte.push(n.trim()); saveLocal(); fillOrte(); render(); }
+}
+function mhdState(mhd) {
+  if (!mhd) return 0;
+  const t = new Date(mhd + 'T23:59:59').getTime();
+  const days = (t - Date.now()) / 86400000;
+  if (days < 0) return 2;
+  if (days <= 3) return 1;
+  return 0;
+}
+function render() {
+  fillOrte();
+  let html = '';
+  orte.forEach(ort => {
+    const its = items.filter(it => (it.ort || 'Sonstiges') === ort);
+    if (!its.length) return;
+    html += '<div class="ort-head"><b>' + esc(ort) + '</b> <span style="color:var(--muted);font-size:.8rem">(' + its.length + ')</span></div>';
+    html += its.map(it => {
+      const exp = mhdState(it.mhd);
+      const low = num(it.mindest) > 0 && num(it.menge) < num(it.mindest);
+      let badges = '';
+      if (low) badges += '<span class="badge">unter Mindest</span>';
+      if (exp === 1) badges += '<span class="badge orange">MHD bald</span>';
+      if (exp === 2) badges += '<span class="badge">MHD abgelaufen</span>';
+      return '<div class="item' + (low || exp === 2 ? ' warn' : exp === 1 ? ' soon' : '') + '">' +
+        '<div class="txt" onclick="editItem(\'' + it.key + '\')"><div class="name">' + esc(it.name) + '</div>' +
+        '<div class="sub">' + badges + (it.mhd ? 'MHD ' + esc(it.mhd) : '') + '</div></div>' +
+        '<div class="qty"><button onclick="bump(\'' + it.key + '\',-1)">−</button>' +
+        '<input value="' + esc(it.menge || 0) + '" onchange="setMenge(\'' + it.key + '\',this.value)" inputmode="decimal">' +
+        '<span style="font-size:.75rem;color:var(--muted)">' + esc(it.einheit || '') + '</span>' +
+        '<button onclick="bump(\'' + it.key + '\',1)">＋</button></div>' +
+        '<button class="del" onclick="delItem(\'' + it.key + '\')">✕</button></div>';
+    }).join('');
+  });
+  $('list').innerHTML = html || '<div class="empty">Noch keine Vorräte. Leg oben deinen ersten Artikel an.</div>';
+}
+function setMenge(key, v) { const it = items.find(x => x.key === key); if (!it) return; it.menge = String(num(v)); saveLocal(); render(); }
+function fillOrte() {
+  const cur = $('fOrt').value;
+  $('fOrt').innerHTML = orte.map(o => '<option' + (o === (cur || orte[0]) ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+}
+
+let recipes = [];
+async function kochenDialog() {
+  const token = localStorage.getItem(TKEY);
+  if (!token) { alert('Kein GitHub-Zugang gefunden. Öffne einmal die Rezepte-App.'); return; }
+  const r = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/recipes?ref=main');
+  if (!r.ok) { alert('Rezept-Ordner konnte nicht geladen werden (' + r.status + ')'); return; }
+  recipes = (await r.json()).filter(f => f.name.endsWith('.md')).map(f => f.name.slice(0, -3)).sort();
+  $('cookSel').innerHTML = recipes.map(t => '<option>' + esc(t) + '</option>').join('');
+  $('cookOut').textContent = '';
+  document.getElementById('cookDlg').showModal();
+}
+function closeDlg() { document.getElementById('cookDlg').close(); }
+async function cookDo() {
+  const id = $('cookSel').value;
+  if (!id) return;
+  $('cookOut').textContent = 'Lade Rezept …';
+  try {
+    const r = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/recipes/' + encodeURIComponent(id) + '.md?ref=main', { headers: { Accept: 'application/vnd.github.raw' } });
+    if (!r.ok) { $('cookOut').textContent = 'Fehler beim Laden (' + r.status + ')'; return; }
+    const md = await r.text();
+    const zut = parseZutaten(md);
+    if (!zut.length) { $('cookOut').textContent = 'Keine Zutaten im Rezept gefunden.'; return; }
+    let fehlt = [], abgezogen = [], unsicher = [];
+    zut.forEach(z => {
+      const it = matchItem(z.name);
+      if (!it) { fehlt.push(z); return; }
+      const need = num(z.menge), have = num(it.menge);
+      if (need > 0 && have >= need && unitOk(it.einheit, z.einheit)) { it.menge = String(Math.round((have - need) * 100) / 100); abgezogen.push(z.name + ' (' + z.menge + ' ' + (z.einheit || '') + ' von ' + have + ')'); }
+      else unsicher.push(z.name + ': ' + z.menge + ' ' + (z.einheit || '') + ' benötigt, Vorrat ' + it.menge + ' ' + (it.einheit || ''));
+    });
+    await push();
+    if (fehlt.length) await fehltAufListe(id, fehlt);
+    let out = '';
+    if (abgezogen.length) out += 'Vom Vorrat abgezogen:\n· ' + abgezogen.join('\n· ') + '\n';
+    if (unsicher.length) out += 'Menge prüfen (nicht automatisch abgezogen):\n· ' + unsicher.join('\n· ') + '\n';
+    if (fehlt.length) out += 'Auf die Einkaufsliste gesetzt:\n· ' + fehlt.map(f => f.name).join('\n· ');
+    if (!out) out = 'Nichts zu tun.';
+    $('cookOut').textContent = out;
+    render();
+  } catch (e) { $('cookOut').textContent = 'Fehler: ' + e.message; }
+}
+function parseZutaten(md) {
+  const m = md.match(/##\s*Zutaten[\s\S]*?(?=\n##\s|$)/i);
+  if (!m) return [];
+  return m[0].split('\n').map(l => l.trim()).filter(l => l && /^[-*•]/.test(l)).map(l => {
+    const s = l.replace(/^[-*•]\s*/, '').trim();
+    const mm = s.match(/^(\d+(?:[.,]\d+)?)\s*([a-zA-ZäöüßÄÖÜ\.]+)?\s+(.+)$/);
+    if (mm) return { menge: mm[1].replace(',', '.'), einheit: normEinheit(mm[2] || ''), name: mm[3].trim() };
+    return { menge: '', einheit: '', name: s };
+  });
+}
+function normEinheit(u) {
+  u = String(u || '').toLowerCase().replace('.', '');
+  const map = { gramm: 'g', gr: 'g', g: 'g', kilogramm: 'kg', kg: 'kg', milliliter: 'ml', ml: 'ml', liter: 'l', l: 'l', stück: 'Stk', stk: 'Stk', stk: 'Stk', st: 'Stk', glas: 'Gl', gl: 'Gl', dose: 'Ds', ds: 'Ds', dos: 'Ds', packung: 'Pkg', pkg: 'Pkg', pck: 'Pkg', pack: 'Pkg', el: 'El', tl: 'Tl' };
+  return map[u] || u;
+}
+function unitOk(a, b) {
+  a = normEinheit(a); b = normEinheit(b);
+  if (!a || !b) return true;
+  const fam = { g: 'g', kg: 'g', ml: 'ml', l: 'ml', Stk: 'Stk', Pkg: 'Stk', Gl: 'Stk', Ds: 'Stk', El: 'Stk', Tl: 'Stk' };
+  return fam[a] === fam[b];
+}
+function normName(s) { return s.toLowerCase().replace(/[äöüß]/g, c => ({'ä':'ae','ö':'oe','ü':'ue','ß':'ss'}[c])).replace(/[^a-z0-9]/g, ''); }
+function matchItem(name) {
+  const n = normName(name);
+  return items.find(it => {
+    const m = normName(it.name);
+    return m === n || (m.length > 3 && n.indexOf(m) >= 0) || (n.length > 3 && m.indexOf(n) >= 0);
+  });
+}
+async function fehltAufListe(rezeptId, fehlt) {
+  const token = localStorage.getItem(TKEY);
+  if (!token) return;
+  let d = { updatedAt: 0, by: '', items: [], chk: [] };
+  try {
+    const r = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + LIST_FILE + '?ref=main', { headers: { Accept: 'application/vnd.github.raw' } });
+    if (r.ok) d = JSON.parse(await r.text());
+  } catch (e) {}
+  d.items = d.items || [];
+  fehlt.forEach(f => {
+    const key = 'auto-' + normName(f.name).slice(0, 40);
+    if (!d.items.some(it => it.key === key || normName(it.name) === normName(f.name)))
+      d.items.push({ key: key, name: f.name, menge: f.menge ? f.menge + (f.einheit ? ' ' + f.einheit : '') : '', quelle: 'Rezept: ' + rezeptId });
+  });
+  d.updatedAt = Date.now(); d.by = userName();
+  const put = await pushFile(LIST_FILE, d, 'Fehlende Zutaten aus ' + rezeptId + ' auf die Einkaufsliste');
+  if (put.ok) syncLabel('Einkaufsliste aktualisiert');
+}
+
+load();
+render();
+$('userName').textContent = '👤 ' + userName();
+if (userName() === 'Gast') renameUser();
+syncNow();
+</script>
+</body>
+</html>
