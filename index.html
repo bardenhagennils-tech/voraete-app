@@ -94,7 +94,7 @@
   <div id="cookOut"></div>
 </dialog>
 <script>
-const APP_VERSION = 'v1d-foto';
+const APP_VERSION = 'v1e-merge';
 const TKEY = 'gh-token';
 const USER_KEY = 'rezepte-user-v1';
 const LKEY = 'voraete-app-v1';
@@ -103,6 +103,7 @@ const DATA_FILE = 'plan/vorraete.json';
 const LIST_FILE = 'plan/einkaufsliste-app.json';
 const DEFAULT_ORTE = ['Kühlschrank', 'Vorratsschrank', 'Gefrierfach', 'Sonstiges'];
 let items = [], orte = [], dirty = false, busy = false, pushT = null, lastSync = 0;
+let delMap = {}, pushQueued = false;
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -118,15 +119,16 @@ function renameUser() {
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(LKEY) || 'null');
-    if (d && Array.isArray(d.items)) { items = d.items; orte = d.orte || DEFAULT_ORTE; lastSync = d.updatedAt || 0; return; }
+    if (d && Array.isArray(d.items)) { items = d.items; orte = d.orte || DEFAULT_ORTE; lastSync = d.updatedAt || 0; delMap = d.del || {}; }
   } catch (e) {}
-  orte = DEFAULT_ORTE.slice();
+  items.forEach(it => { if (!it.upd) it.upd = 1; });
+  if (!orte.length) orte = DEFAULT_ORTE.slice();
 }
 function saveLocal() {
-  localStorage.setItem(LKEY, JSON.stringify({ updatedAt: Date.now(), by: userName(), orte: orte, items: items }));
+  localStorage.setItem(LKEY, JSON.stringify({ updatedAt: Date.now(), by: userName(), orte: orte, items: items, del: delMap }));
   markDirty();
 }
-function markDirty() { dirty = true; clearTimeout(pushT); pushT = setTimeout(push, 1500); }
+function markDirty() { dirty = true; clearTimeout(pushT); pushT = setTimeout(push, 3000); }
 
 async function api(path, opts) {
   opts = opts || {};
@@ -144,9 +146,10 @@ async function pull() {
     const r = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + DATA_FILE + '?ref=main', { headers: { Accept: 'application/vnd.github.raw' } });
     if (r.ok) {
       const remote = JSON.parse(await r.text());
-      if ((remote.updatedAt || 0) > lastSync) {
-        items = remote.items || []; orte = remote.orte || DEFAULT_ORTE; lastSync = remote.updatedAt || 0;
-        localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: remote.by, orte: orte, items: items }));
+      const merged = mergeDocs({ updatedAt: lastSync, by: userName(), orte: orte, items: items, del: delMap }, remote);
+      if (JSON.stringify(merged.items) !== JSON.stringify(items) || merged.orte.length !== orte.length) {
+        items = merged.items; orte = merged.orte; delMap = merged.del || {}; lastSync = merged.updatedAt || 0;
+        localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: merged.by, orte: orte, items: items, del: delMap }));
         render();
         syncLabel('von ' + (remote.by || 'anderem Gerät'));
       }
@@ -164,17 +167,36 @@ async function pushFile(path, data, msg) {
     body: JSON.stringify({ message: msg, content: btoa(unescape(encodeURIComponent(JSON.stringify(data)))), sha: sha, branch: 'main' })
   });
 }
+function mergeDocs(a, b) {
+  const out = { updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0), by: (a.updatedAt || 0) >= (b.updatedAt || 0) ? a.by : b.by, orte: [], items: [], del: {} };
+  (a.orte || []).forEach(o => { if (!out.orte.includes(o)) out.orte.push(o); });
+  (b.orte || []).forEach(o => { if (!out.orte.includes(o)) out.orte.push(o); });
+  const da = a.del || {}, db = b.del || {};
+  Object.keys(da).forEach(k => { out.del[k] = Math.max(da[k] || 0, db[k] || 0); });
+  Object.keys(db).forEach(k => { out.del[k] = Math.max(db[k] || 0, da[k] || 0); });
+  const map = {};
+  (a.items || []).forEach(it => { it.upd = it.upd || 1; map[it.key] = it; });
+  (b.items || []).forEach(it => { it.upd = it.upd || 1; const x = map[it.key]; if (!x || it.upd > x.upd) map[it.key] = it; });
+  Object.keys(map).forEach(k => { const it = map[k]; if (out.del[k] && out.del[k] >= (it.upd || 1)) return; out.items.push(it); });
+  return out;
+}
 async function push() {
-  if (busy) return;
+  if (busy) { pushQueued = true; return; }
   const token = localStorage.getItem(TKEY);
   if (!token || !navigator.onLine) return;
   busy = true;
   try {
-    const d = { updatedAt: Date.now(), by: userName(), orte: orte, items: items };
-    const put = await pushFile(DATA_FILE, d, 'Vorräte aktualisiert');
-    if (put.ok) { localStorage.setItem(LKEY, JSON.stringify(d)); dirty = false; lastSync = d.updatedAt; syncLabel('von ' + userName()); }
+    const d = { updatedAt: Date.now(), by: userName(), orte: orte, items: items, del: delMap };
+    let merged = d;
+    try {
+      const rr = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + DATA_FILE + '?ref=main', { headers: { Accept: 'application/vnd.github.raw' } });
+      if (rr.ok) merged = mergeDocs(d, JSON.parse(await rr.text()));
+    } catch (e) {}
+    const put = await pushFile(DATA_FILE, merged, 'Vorräte aktualisiert');
+    if (put.ok) { items = merged.items; orte = merged.orte; delMap = merged.del || {}; localStorage.setItem(LKEY, JSON.stringify({ updatedAt: merged.updatedAt, by: merged.by, orte: orte, items: items, del: delMap })); dirty = false; lastSync = merged.updatedAt; render(); syncLabel('von ' + userName()); }
   } catch (e) {}
   busy = false;
+  if (pushQueued) { pushQueued = false; if (dirty) push(); }
 }
 function syncNow() { (dirty ? push() : pull()); }
 function syncLabel(txt) { $('sync').textContent = '🔄 ' + APP_VERSION + ' – ' + txt; }
@@ -182,7 +204,7 @@ function syncLabel(txt) { $('sync').textContent = '🔄 ' + APP_VERSION + ' – 
 function addItem() {
   const name = $('fName').value.trim();
   if (!name) return;
-  items.push({ key: 'v-' + Date.now().toString(36), name: name, menge: $('fMenge').value.trim(), einheit: $('fEinheit').value, mindest: $('fMindest').value.trim(), ort: $('fOrt').value, mhd: $('fMhd').value || '' });
+  items.push({ key: 'v-' + Date.now().toString(36), name: name, menge: $('fMenge').value.trim(), einheit: $('fEinheit').value, mindest: $('fMindest').value.trim(), ort: $('fOrt').value, mhd: $('fMhd').value || '', upd: Date.now() });
   $('fName').value = ''; $('fMenge').value = ''; $('fMindest').value = ''; $('fMhd').value = '';
   saveLocal(); render();
 }
@@ -191,9 +213,10 @@ function bump(key, delta) {
   if (!it) return;
   const m = num(it.menge) + delta;
   it.menge = (m < 0 ? 0 : Math.round(m * 100) / 100);
+  it.upd = Date.now();
   saveLocal(); render();
 }
-function delItem(key) { items = items.filter(it => it.key !== key); saveLocal(); render(); }
+function delItem(key) { delMap[key] = Date.now(); items = items.filter(it => it.key !== key); saveLocal(); render(); }
 function editItem(key) {
   const it = items.find(x => x.key === key);
   if (!it) return;
@@ -203,6 +226,7 @@ function editItem(key) {
   const mh = prompt('MHD (JJJJ-MM-TT, leer = keins):', it.mhd || ''); if (mh !== null) it.mhd = mh.trim();
   const o = prompt('Lagerort (' + orte.join(', ') + '):', it.ort || orte[0]); if (o !== null && o.trim()) it.ort = o.trim();
   if (!orte.includes(it.ort)) { orte.push(it.ort); }
+  it.upd = Date.now();
   saveLocal(); render();
 }
 function ortDialog() {
@@ -243,7 +267,7 @@ function render() {
   });
   $('list').innerHTML = html || '<div class="empty">Noch keine Vorräte. Leg oben deinen ersten Artikel an.</div>';
 }
-function setMenge(key, v) { const it = items.find(x => x.key === key); if (!it) return; it.menge = String(num(v)); saveLocal(); render(); }
+function setMenge(key, v) { const it = items.find(x => x.key === key); if (!it) return; it.menge = String(num(v)); it.upd = Date.now(); saveLocal(); render(); }
 function fillOrte() {
   const cur = $('fOrt').value;
   $('fOrt').innerHTML = orte.map(o => '<option' + (o === (cur || orte[0]) ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
@@ -276,7 +300,7 @@ async function cookDo() {
       const it = matchItem(z.name);
       if (!it) { fehlt.push(z); return; }
       const need = num(z.menge), have = num(it.menge);
-      if (need > 0 && have >= need && unitOk(it.einheit, z.einheit)) { it.menge = String(Math.round((have - need) * 100) / 100); abgezogen.push(z.name + ' (' + z.menge + ' ' + (z.einheit || '') + ' von ' + have + ')'); }
+      if (need > 0 && have >= need && unitOk(it.einheit, z.einheit)) { it.menge = String(Math.round((have - need) * 100) / 100); it.upd = Date.now(); abgezogen.push(z.name + ' (' + z.menge + ' ' + (z.einheit || '') + ' von ' + have + ')'); }
       else unsicher.push(z.name + ': ' + z.menge + ' ' + (z.einheit || '') + ' benötigt, Vorrat ' + it.menge + ' ' + (it.einheit || ''));
     });
     await push();
