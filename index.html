@@ -63,7 +63,7 @@
     </div>
     <div class="frow">
       <input id="fMenge" placeholder="Menge" inputmode="decimal">
-      <select id="fEinheit"><option>g</option><option>kg</option><option>ml</option><option>l</option><option>Stk</option><option>Pkg</option><option>Gl</option><option>Ds</option><option>El</option><option>Tl</option></select>
+      <select id="fEinheit"><option>Pkg</option><option>g</option><option>kg</option><option>ml</option><option>l</option><option>Stk</option><option>Gl</option><option>Ds</option><option>El</option><option>Tl</option></select>
       <input id="fMindest" placeholder="Mindest" inputmode="decimal" title="Mindestbestand">
     </div>
     <div class="frow">
@@ -94,7 +94,7 @@
   <div id="cookOut"></div>
 </dialog>
 <script>
-const APP_VERSION = 'v1e-merge';
+const APP_VERSION = 'v1f-defaults';
 const TKEY = 'gh-token';
 const USER_KEY = 'rezepte-user-v1';
 const LKEY = 'voraete-app-v1';
@@ -391,8 +391,9 @@ async function fotoErkennen(input) {
     let name = parts.map(p => p.text || '').join('').trim();
     if (!name || /UNKLAR/i.test(name)) { alert('Konnte das Produkt nicht erkennen. Foto vom Etikett mit Produktname versuchen.'); return; }
     $('fName').value = name.replace(/^[\"\u0027]+|[\"\u0027]+$/g, '');
+    $('fMenge').value = '1';
     $('fName').focus();
-    toastShort('Erkannt: ' + $('fName').value + ' – Menge und Lagerort ergänzen');
+    toastShort('Erkannt: ' + $('fName').value + ' – 1 Pkg vorbelegt, Lagerort wählen');
   } catch (e) { alert('Bilderkennung fehlgeschlagen: ' + e.message); }
 }
 let scanStream = null, scanInt = null;
@@ -435,8 +436,9 @@ function handleBarcode(code) {
       if (!name) name = prompt('Produkt nicht gefunden. Wie heißt der Artikel?');
       if (!name) return;
       $('fName').value = name;
+      $('fMenge').value = '1';
       $('fName').focus();
-      toastShort('Produkt übernommen, Menge und Lagerort ergänzen');
+      toastShort('Produkt übernommen: 1 Pkg, Lagerort ergänzen');
     })
     .catch(() => { $('scanOverlay').style.display = 'none'; const name = prompt('Produktabfrage fehlgeschlagen. Artikelname:'); if (name) $('fName').value = name; });
 }
