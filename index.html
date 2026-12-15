@@ -53,7 +53,7 @@
 </head>
 <body>
 <header>
-  <h1>📦 Vorräte</h1>
+  <h1>📦 Vorräte <span id="verBadge" style="font-size:.65rem;opacity:.85;font-weight:400;vertical-align:middle"></span></h1>
   <span id="userName" onclick="openAccount()">👤</span>
 </header>
 <main>
@@ -101,7 +101,7 @@
   <div class="frow"><button onclick="closeAcc()">Schließen</button></div>
 </dialog>
 <script>
-const APP_VERSION = 'v2-account';
+const APP_VERSION = 'v2b-header';
 const TKEY = 'gh-token';
 const USER_KEY = 'rezepte-user-v1';
 const LKEY = 'voraete-app-v1';
@@ -586,6 +586,7 @@ function toastShort(msg) {
 load();
 render();
 $('userName').textContent = '👤 ' + userName();
+$('verBadge').textContent = APP_VERSION;
 if (userName() === 'Gast') renameUser();
 loadMe();
 syncNow();
