@@ -129,7 +129,7 @@
   <div class="frow" style="margin-top:.7rem"><button onclick="closeUpgrade()">Schließen</button></div>
 </dialog>
 <script>
-const APP_VERSION = 'v3-commercial';
+const APP_VERSION = 'v3b-errdetail';
 const TKEY = 'gh-token';
 const USER_KEY = 'rezepte-user-v1';
 const LKEY = 'voraete-app-v1';
@@ -466,7 +466,7 @@ async function pullWorker() {
       syncLabel('Cloud neu');
     }
     updateQuotaUI();
-  } catch (e) { syncLabel('Cloud-Fehler'); }
+  } catch (e) { syncLabel('Cloud-Fehler: ' + e.message); toastShort('Cloud-Fehler: ' + e.message); }
   busy = false;
 }
 
