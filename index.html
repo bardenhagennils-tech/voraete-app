@@ -312,7 +312,8 @@ let activeFilter = 'ALL'; // 'ALL' | 'ALERT' | <Lagerort>
 let editingKey = null;
 
 function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s).replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c])); }
+// Korrekt:
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; }
 function userName() { try { return (JSON.parse(localStorage.getItem(USER_KEY) || 'null') || {}).name || 'Gast'; } catch (e) { return 'Gast'; } }
 
