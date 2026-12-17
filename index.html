@@ -8,128 +8,289 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#b26a00">
 <style>
-  :root { --accent:#b26a00; --dark:#8a5200; --bg:#faf7f2; --card:#fff; --text:#2d2618; --muted:#8f8778; --line:#ece5d8; --red:#c62828; --orange:#ef6c00; --green:#2e7d32; }
+  :root {
+    --accent:#b26a00; --dark:#8a5200; --bg:#faf7f2; --card:#fff;
+    --text:#2d2618; --muted:#8f8778; --line:#ece5d8;
+    --red:#c62828; --red-bg:#fff5f5;
+    --orange:#ef6c00; --orange-bg:#fff8ee;
+    --green:#2e7d32;
+    --radius:14px;
+  }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding-bottom:80px; }
-  header { background:var(--accent); color:#fff; padding:1rem .9rem .9rem; position:relative; }
-  header h1 { margin:0; font-size:1.2rem; display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; padding-right:5.5rem; }
-  #userName { position:absolute; top:.6rem; right:.7rem; font-size:.75rem; opacity:.9; cursor:pointer; }
-  #quotaBadge { font-size:.7rem; background:rgba(0,0,0,.22); padding:.15rem .5rem; border-radius:999px; cursor:pointer; font-weight:500; }
-  #quotaBadge.warn { background:var(--orange); color:#fff; }
-  #quotaBadge.full { background:var(--red); color:#fff; }
-  main { max-width:640px; margin:0 auto; padding:.8rem; }
-  input, select, button { font:inherit; padding:.5rem .6rem; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--text); }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding-bottom:110px; }
+
+  /* Kompakter Header */
+  header {
+    background:var(--accent); color:#fff;
+    padding:.85rem 1rem; position:sticky; top:0; z-index:30;
+    display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+  }
+  .h-left { display:flex; align-items:center; gap:.5rem; min-width:0; }
+  header h1 { margin:0; font-size:1.15rem; font-weight:700; white-space:nowrap; }
+  #quotaBadge {
+    font-size:.7rem; background:rgba(0,0,0,.22); color:#fff;
+    padding:.18rem .55rem; border-radius:999px; cursor:pointer;
+    font-weight:600; white-space:nowrap;
+  }
+  #quotaBadge.warn { background:var(--orange); }
+  #quotaBadge.full { background:var(--red); }
+  .h-btn {
+    background:rgba(255,255,255,.18); border:none; color:#fff;
+    border-radius:999px; padding:.35rem .65rem; font-size:.8rem;
+    display:flex; align-items:center; gap:.3rem; cursor:pointer; white-space:nowrap;
+  }
+
+  main { max-width:640px; margin:0 auto; padding:.75rem; }
+
+  input, select, button {
+    font:inherit; padding:.55rem .7rem; border:1px solid var(--line);
+    border-radius:10px; background:var(--card); color:var(--text);
+  }
+  input:focus, select:focus { outline:2px solid var(--accent); outline-offset:-1px; }
   button { cursor:pointer; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.7rem; margin-bottom:.8rem; }
-  .frow { display:flex; gap:.35rem; flex-wrap:wrap; margin-top:.35rem; }
-  .frow input, .frow select { flex:1; min-width:0; }
-  .frow input[name=aname] { flex:2 1 100%; }
   button.primary { background:var(--accent); color:#fff; border:none; font-weight:600; }
-  .ort-head { display:flex; align-items:center; margin:1rem 0 .4rem; }
-  .ort-head b { font-size:1rem; }
-  .ort-head button { margin-left:auto; font-size:.75rem; padding:.2rem .5rem; }
-  .item { display:flex; align-items:center; gap:.5rem; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.55rem .65rem; margin-bottom:.35rem; }
-  .item.warn { border-color:var(--red); box-shadow:0 0 0 1px var(--red); }
-  .item.soon { border-color:var(--orange); }
-  .item .txt { flex:1; min-width:0; }
-  .item .name { word-break:break-word; font-weight:500; }
-  .item .sub { color:var(--muted); font-size:.8rem; }
-  .badge { font-size:.68rem; color:#fff; background:var(--red); border-radius:6px; padding:.05rem .35rem; margin-right:.25rem; }
+  button.danger { background:var(--red-bg); color:var(--red); border:1px solid #f5c2c2; font-weight:600; }
+  button.ghost { background:transparent; border:1px solid var(--line); }
+
+  /* Suche & Quick-Aktionen */
+  .search-bar { display:flex; gap:.4rem; margin-bottom:.55rem; }
+  .search-bar input { flex:1; border-radius:12px; padding:.6rem .8rem; background:#fff; }
+  .icon-btn {
+    flex:none; width:2.55rem; padding:0; display:grid; place-items:center;
+    border-radius:12px; font-size:1.1rem; background:#fff;
+  }
+
+  /* Horizontale Filter-Pills */
+  .chips {
+    display:flex; gap:.35rem; overflow-x:auto; padding-bottom:.4rem; margin-bottom:.4rem;
+    scrollbar-width:none;
+  }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip {
+    flex:none; font-size:.8rem; padding:.32rem .72rem; border-radius:999px;
+    border:1px solid var(--line); background:#fff; color:var(--text); cursor:pointer;
+    white-space:nowrap;
+  }
+  .chip.active { background:var(--text); color:#fff; border-color:var(--text); font-weight:600; }
+  .chip.alert.active { background:var(--red); border-color:var(--red); }
+
+  /* Sekundäre Aktionen */
+  .quick-tools { display:flex; gap:.4rem; margin-bottom:.6rem; }
+  .quick-tools button { flex:1; font-size:.8rem; padding:.42rem .5rem; background:#fff; border-radius:10px; }
+
+  /* Listen & Artikel-Karten */
+  .ort-head { display:flex; align-items:center; margin:1rem 0 .4rem .15rem; }
+  .ort-head b { font-size:.92rem; color:var(--text); letter-spacing:.01em; }
+  .ort-head span { margin-left:.4rem; color:var(--muted); font-size:.78rem; }
+
+  .item {
+    display:flex; align-items:center; gap:.55rem;
+    background:var(--card); border:1px solid var(--line);
+    border-radius:var(--radius); padding:.6rem .7rem; margin-bottom:.4rem;
+  }
+  .item.warn { border-color:var(--red); background:var(--red-bg); }
+  .item.soon { border-color:var(--orange); background:var(--orange-bg); }
+  .item .txt { flex:1; min-width:0; cursor:pointer; }
+  .item .name { word-break:break-word; font-weight:600; font-size:.95rem; line-height:1.25; }
+  .item .sub { color:var(--muted); font-size:.76rem; margin-top:.18rem; display:flex; flex-wrap:wrap; gap:.25rem; align-items:center; }
+
+  .badge { font-size:.66rem; font-weight:600; color:#fff; background:var(--red); border-radius:6px; padding:.08rem .38rem; }
   .badge.orange { background:var(--orange); }
-  .qty { display:flex; align-items:center; gap:.25rem; flex:none; }
-  .qty button { width:2rem; padding:.35rem 0; text-align:center; }
-  .qty input { width:3.2rem; text-align:center; padding:.4rem .2rem; }
-  .item button.del { border:none; background:none; color:var(--muted); font-size:1rem; padding:.2rem .3rem; cursor:pointer; }
-  .tools { display:flex; gap:.4rem; flex-wrap:wrap; margin:.8rem 0; }
-  .tools button { font-size:.85rem; padding:.45rem .7rem; }
-  #sync { position:fixed; bottom:0; left:0; right:0; background:var(--dark); color:#fff; text-align:center; font-size:.75rem; padding:.45rem; cursor:pointer; z-index:20; }
-  .empty { color:var(--muted); text-align:center; padding:1.2rem .5rem; }
-  .hint { font-size:.8rem; color:var(--muted); margin-top:.6rem; }
-  dialog { border:none; border-radius:14px; padding:1rem; max-width:92vw; width:420px; }
+
+  .qty { display:flex; align-items:center; gap:.2rem; flex:none; background:var(--bg); padding:.15rem; border-radius:10px; border:1px solid var(--line); }
+  .qty button { width:2.1rem; height:2.1rem; padding:0; border:none; background:#fff; border-radius:8px; font-weight:700; font-size:1rem; display:grid; place-items:center; }
+  .qty-val { min-width:2.6rem; text-align:center; font-size:.86rem; font-weight:600; padding:0 .2rem; cursor:pointer; }
+  .qty-unit { font-weight:400; color:var(--muted); font-size:.74rem; }
+
+  /* Schwebender Hinzufügen-Button (FAB) */
+  #fab {
+    position:fixed; right:1rem; bottom:2.8rem; z-index:40;
+    width:3.6rem; height:3.6rem; border-radius:50%;
+    background:var(--accent); color:#fff; border:none;
+    font-size:1.8rem; font-weight:400; line-height:1;
+    box-shadow:0 4px 14px rgba(178,106,0,.42);
+    display:grid; place-items:center; cursor:pointer;
+  }
+  #fab:active { transform:scale(.95); }
+
+  /* Statusleiste unten */
+  #sync {
+    position:fixed; bottom:0; left:0; right:0; z-index:20;
+    background:var(--dark); color:#fff; text-align:center;
+    font-size:.73rem; padding:.42rem .6rem; cursor:pointer;
+  }
+
+  .empty { color:var(--muted); text-align:center; padding:2rem 1rem; background:#fff; border:1px dashed var(--line); border-radius:var(--radius); margin-top:.6rem; }
+  .hint { font-size:.78rem; color:var(--muted); margin-top:.5rem; }
+
+  /* Dialoge / Modals */
+  dialog {
+    border:none; border-radius:16px; padding:1rem;
+    max-width:94vw; width:420px; box-shadow:0 12px 32px rgba(0,0,0,.22);
+  }
   dialog::backdrop { background:rgba(0,0,0,.45); }
-  #cookOut { font-size:.85rem; margin-top:.5rem; white-space:pre-wrap; }
+  .dlg-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:.75rem; }
+  .dlg-head b { font-size:1.05rem; }
+  .dlg-close { border:none; background:var(--bg); width:2rem; height:2rem; border-radius:50%; padding:0; font-size:1rem; }
+
+  .field { margin-bottom:.65rem; }
+  .field label { display:block; font-size:.76rem; color:var(--muted); margin-bottom:.22rem; font-weight:600; }
+  .field input, .field select { width:100%; }
+  .frow { display:flex; gap:.45rem; }
+  .frow > * { flex:1; min-width:0; }
+
+  .scan-row { display:flex; gap:.45rem; margin-bottom:.8rem; }
+  .scan-row button { flex:1; font-size:.84rem; padding:.5rem; background:var(--bg); }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.7rem; margin-bottom:.7rem; }
+  .acc-in { width:100%; margin-top:.4rem; }
+  #cookOut { font-size:.84rem; margin-top:.6rem; white-space:pre-wrap; }
+
+  /* Kamera-Overlay */
   #scanOverlay { position:fixed; inset:0; background:#000; z-index:100; display:none; flex-direction:column; }
   #scanOverlay video { flex:1; width:100%; object-fit:cover; }
-  #scanBar { color:#fff; text-align:center; padding:.7rem; font-size:.9rem; }
-  #scanBar button { margin-left:.5rem; }
-  .acc-in { width:100%; margin-top:.35rem; }
+  #scanBar { color:#fff; text-align:center; padding:.8rem; font-size:.9rem; }
+  #scanBar button { margin-left:.6rem; }
 
-  /* Affiliate-Banner (unaufdringlich & rechtssicher) */
-  .promo-card { background:#fffdf8; border:1px solid #e6dac3; border-radius:12px; padding:.6rem .75rem; margin-top:1rem; display:flex; align-items:center; gap:.65rem; }
+  /* Affiliate-Banner */
+  .promo-card { background:#fffdf8; border:1px solid #e6dac3; border-radius:12px; padding:.65rem .75rem; margin-top:1rem; display:flex; align-items:center; gap:.65rem; }
   .promo-body { flex:1; min-width:0; }
-  .promo-tag { font-size:.65rem; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); display:block; margin-bottom:.15rem; }
-  .promo-title { font-weight:600; font-size:.88rem; color:var(--text); }
-  .promo-sub { font-size:.78rem; color:var(--muted); margin-top:.1rem; }
-  .promo-cta { background:var(--accent); color:#fff; text-decoration:none; font-size:.78rem; font-weight:600; padding:.42rem .65rem; border-radius:8px; white-space:nowrap; flex:none; }
-  .promo-legal { font-size:.65rem; color:var(--muted); margin-top:.25rem; }
+  .promo-tag { font-size:.64rem; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); display:block; margin-bottom:.12rem; }
+  .promo-title { font-weight:600; font-size:.86rem; color:var(--text); }
+  .promo-sub { font-size:.76rem; color:var(--muted); margin-top:.1rem; }
+  .promo-cta { background:var(--accent); color:#fff; text-decoration:none; font-size:.78rem; font-weight:600; padding:.45rem .7rem; border-radius:8px; white-space:nowrap; flex:none; }
+  .promo-legal { font-size:.64rem; color:var(--muted); margin-top:.22rem; }
 
-  /* Upgrade-Modal */
-  .tier-box { border:1px solid var(--line); border-radius:10px; padding:.6rem; margin-top:.5rem; background:var(--bg); }
+  .tier-box { border:1px solid var(--line); border-radius:10px; padding:.6rem .7rem; margin-top:.5rem; background:var(--bg); }
   .tier-box b { display:block; font-size:.9rem; }
   .tier-box small { color:var(--muted); font-size:.78rem; }
 </style>
 </head>
 <body>
+
 <header>
-  <h1>
-    <span>📦 Vorräte</span>
-    <span id="verBadge" style="font-size:.65rem;opacity:.85;font-weight:400"></span>
-    <span id="quotaBadge" onclick="openUpgrade()" title="Artikel-Kontingent verwalten" style="display:none"></span>
-  </h1>
-  <span id="userName" onclick="openAccount()">👤</span>
+  <div class="h-left">
+    <h1>📦 Vorräte</h1>
+    <span id="quotaBadge" onclick="openUpgrade()" style="display:none"></span>
+  </div>
+  <button class="h-btn" onclick="openAccount()"><span id="userName">👤</span></button>
 </header>
+
 <main>
-  <div class="card">
-    <b>Neuer Artikel</b>
-    <div class="frow">
-      <input name="aname" id="fName" placeholder="Name (z. B. Mehl)" style="width:100%">
-    </div>
-    <div class="frow">
-      <input id="fMenge" placeholder="Menge" inputmode="decimal">
-      <select id="fEinheit"><option>Pkg</option><option>g</option><option>kg</option><option>ml</option><option>l</option><option>Stk</option><option>Gl</option><option>Ds</option><option>El</option><option>Tl</option></select>
-      <input id="fMindest" placeholder="Mindest" inputmode="decimal" title="Mindestbestand">
-    </div>
-    <div class="frow">
-      <select id="fOrt"></select>
-      <input id="fMhd" type="date" title="Mindesthaltbarkeitsdatum">
-      <button class="primary" onclick="addItem()" style="flex:none">＋ Hinzufügen</button>
-    </div>
-  </div>
-  <div class="tools">
-    <button onclick="scanStart()">📷 Barcode scannen</button>
-    <button onclick="document.getElementById('fotoFile').click()">🖼 Produktfoto</button>
+  <div class="search-bar">
+    <input id="searchInput" type="search" placeholder="Vorrat durchsuchen …" oninput="render()">
+    <button class="icon-btn" onclick="scanStart()" title="Barcode scannen">📷</button>
+    <button class="icon-btn" onclick="$('fotoFile').click()" title="Produktfoto">🖼</button>
     <input type="file" id="fotoFile" accept="image/*" capture="environment" style="display:none" onchange="fotoErkennen(this)">
-    <button onclick="kochenDialog()">👨‍🍳 Aus Rezept kochen</button>
-    <button onclick="ortDialog()">＋ Lagerort</button>
-    <button onclick="openAccount()">👤 Account / Sync</button>
   </div>
+
+  <div class="chips" id="filterChips"></div>
+
+  <div class="quick-tools">
+    <button onclick="kochenDialog()">👨‍🍳 Rezept kochen</button>
+    <button onclick="ortDialog()">＋ Lagerort</button>
+  </div>
+
   <div id="list"></div>
   <div id="promoBox"></div>
-  <p class="hint">🔴 = unter Mindestbestand · 🟠 = MHD in den nächsten 3 Tagen · ＋/− ändert die Menge. „Aus Rezept kochen“ zieht Zutaten vom Vorrat ab und legt Fehlendes auf die Einkaufsliste.</p>
 </main>
+
+<button id="fab" onclick="openItemModal()" title="Neuer Artikel">＋</button>
 <div id="sync" onclick="syncNow()">–</div>
+
+<!-- Barcode-Scanner -->
 <div id="scanOverlay">
   <video id="scanVideo" autoplay playsinline muted></video>
   <div id="scanBar"><span id="scanInfo">Kamera startet …</span><button onclick="scanStop()">Schließen</button></div>
 </div>
+
+<!-- Artikel anlegen / bearbeiten -->
+<dialog id="itemDlg">
+  <div class="dlg-head">
+    <b id="itemDlgTitle">Neuer Artikel</b>
+    <button class="dlg-close" onclick="closeItemModal()">✕</button>
+  </div>
+  <div class="scan-row" id="modalScanRow">
+    <button type="button" onclick="closeItemModal();scanStart()">📷 Barcode</button>
+    <button type="button" onclick="closeItemModal();$('fotoFile').click()">🖼 Produktfoto</button>
+  </div>
+  <div class="field">
+    <label for="mName">Artikelname</label>
+    <input id="mName" placeholder="z. B. Hafermilch oder Mehl">
+  </div>
+  <div class="frow">
+    <div class="field">
+      <label for="mMenge">Menge</label>
+      <input id="mMenge" inputmode="decimal" placeholder="1">
+    </div>
+    <div class="field">
+      <label for="mEinheit">Einheit</label>
+      <select id="mEinheit">
+        <option>Pkg</option><option>Stk</option><option>g</option><option>kg</option>
+        <option>ml</option><option>l</option><option>Gl</option><option>Ds</option>
+        <option>El</option><option>Tl</option>
+      </select>
+    </div>
+  </div>
+  <div class="frow">
+    <div class="field">
+      <label for="mOrt">Lagerort</label>
+      <select id="mOrt"></select>
+    </div>
+    <div class="field">
+      <label for="mMindest">Mindestbestand</label>
+      <input id="mMindest" inputmode="decimal" placeholder="optional">
+    </div>
+  </div>
+  <div class="field">
+    <label for="mMhd">MHD (optional)</label>
+    <input id="mMhd" type="date">
+  </div>
+  <div class="frow" style="margin-top:.8rem">
+    <button class="danger" id="mDelBtn" onclick="deleteFromModal()" style="display:none;flex:.6">Löschen</button>
+    <button class="ghost" onclick="closeItemModal()" style="flex:.7">Abbrechen</button>
+    <button class="primary" onclick="saveItemModal()" style="flex:1.2">Speichern</button>
+  </div>
+</dialog>
+
+<!-- Rezept kochen -->
 <dialog id="cookDlg">
-  <b>👨‍🍳 Aus Rezept kochen</b>
-  <div class="frow"><select id="cookSel" style="flex:1"></select></div>
-  <div class="frow"><button class="primary" onclick="cookDo()">Kochen</button><button onclick="closeDlg()">Abbrechen</button></div>
+  <div class="dlg-head">
+    <b>👨‍🍳 Aus Rezept kochen</b>
+    <button class="dlg-close" onclick="closeDlg()">✕</button>
+  </div>
+  <div class="field">
+    <label for="cookSel">Rezept auswählen</label>
+    <select id="cookSel"></select>
+  </div>
+  <div class="frow">
+    <button class="ghost" onclick="closeDlg()">Abbrechen</button>
+    <button class="primary" onclick="cookDo()">Kochen</button>
+  </div>
   <div id="cookOut"></div>
 </dialog>
+
+<!-- Account & Sync -->
 <dialog id="accDlg">
-  <b>👤 Account & Sync</b>
+  <div class="dlg-head">
+    <b>👤 Account & Sync</b>
+    <button class="dlg-close" onclick="closeAcc()">✕</button>
+  </div>
   <div id="accBox"></div>
-  <div class="frow"><button onclick="closeAcc()">Schließen</button></div>
 </dialog>
+
+<!-- Kontingent & Upgrade -->
 <dialog id="upgradeDlg">
-  <b>📦 Artikel-Kontingent & Upgrade</b>
+  <div class="dlg-head">
+    <b>📦 Artikel-Kontingent</b>
+    <button class="dlg-close" onclick="closeUpgrade()">✕</button>
+  </div>
   <div id="upgradeBox"></div>
-  <div class="frow" style="margin-top:.7rem"><button onclick="closeUpgrade()">Schließen</button></div>
 </dialog>
+
 <script>
-const APP_VERSION = 'v3b-errdetail';
+const APP_VERSION = 'v4-ui';
 const TKEY = 'gh-token';
 const USER_KEY = 'rezepte-user-v1';
 const LKEY = 'voraete-app-v1';
@@ -140,26 +301,22 @@ const DEFAULT_ORTE = ['Kühlschrank', 'Vorratsschrank', 'Gefrierfach', 'Sonstige
 const BACKEND_URL = 'https://haushaltapp-backend.bardenhagen-nils.workers.dev';
 const LS_ACC_TOKEN = 'vorraete-acc-token-v1';
 const LS_ACC_USER = 'vorraete-acc-user-v1';
-const LS_SYNC_MODE = 'vorraete-sync-mode-v1'; // 'github' | 'worker'
+const LS_SYNC_MODE = 'vorraete-sync-mode-v1';
 
 let items = [], orte = [], dirty = false, busy = false, pushT = null, lastSync = 0;
 let delMap = {}, pushQueued = false;
-let currentQuota = null;   // { used, limit, remaining }
-let currentPromo = null;   // { id, title, subtitle, ctaText, clickUrl, unlocksItems }
+let currentQuota = null;
+let currentPromo = null;
 let awaitingPromoReturn = false;
+let activeFilter = 'ALL'; // 'ALL' | 'ALERT' | <Lagerort>
+let editingKey = null;
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c])); }
 function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; }
 function userName() { try { return (JSON.parse(localStorage.getItem(USER_KEY) || 'null') || {}).name || 'Gast'; } catch (e) { return 'Gast'; } }
-function renameUser() {
-  const n = prompt('Dein Name:', userName() === 'Gast' ? '' : userName());
-  if (n === null) return;
-  localStorage.setItem(USER_KEY, JSON.stringify({ name: n.trim().slice(0, 30), since: Date.now() }));
-  $('userName').textContent = '👤 ' + userName();
-}
 
-// ---------- Account / Cloud-Sync (Worker-Backend) ----------
+// ---------- Account / Cloud-Sync ----------
 function syncMode() { return localStorage.getItem(LS_SYNC_MODE) || 'worker'; }
 function setSyncMode(m) {
   localStorage.setItem(LS_SYNC_MODE, m);
@@ -181,7 +338,6 @@ async function beApi(path, opts) {
     body: opts.body ? JSON.stringify(opts.body) : undefined
   });
   const out = await res.json().catch(() => ({}));
-  // HTTP 402 (ITEM_LIMIT_REACHED) enthält reguläre Nutzdaten + Limit-Warnung -> an Aufrufer durchreichen
   if (!res.ok && res.status !== 402) {
     throw new Error(out.error || ('HTTP ' + res.status));
   }
@@ -193,7 +349,7 @@ async function accSignup() {
   const email = $('accEmail').value.trim(), pw = $('accPass').value, name = $('accName').value.trim();
   if (!email || !pw || !name) { toastShort('E-Mail, Passwort und Name angeben'); return; }
   try {
-    const out = await beApi('/api/signup', { method: 'POST', body: { email: email, password: pw, name: name } });
+    const out = await beApi('/api/signup', { method: 'POST', body: { email, password: pw, name } });
     localStorage.setItem(LS_ACC_TOKEN, out.token);
     localStorage.setItem(LS_SYNC_MODE, 'worker');
     await loadMe();
@@ -205,7 +361,7 @@ async function accSignup() {
 async function accLogin() {
   const email = $('accEmail').value.trim(), pw = $('accPass').value;
   try {
-    const out = await beApi('/api/login', { method: 'POST', body: { email: email, password: pw } });
+    const out = await beApi('/api/login', { method: 'POST', body: { email, password: pw } });
     localStorage.setItem(LS_ACC_TOKEN, out.token);
     localStorage.setItem(LS_SYNC_MODE, 'worker');
     await loadMe();
@@ -220,14 +376,16 @@ async function loadMe() {
     const out = await beApi('/api/me');
     localStorage.setItem(LS_ACC_USER, JSON.stringify(out.user));
     if (out.user) {
+      const isUnlimited = Boolean(out.user.unlimited || out.user.licenseTier === 'internal');
       currentQuota = {
         used: items.length,
-        limit: out.user.itemLimit || 40,
-        remaining: Math.max(0, (out.user.itemLimit || 40) - items.length)
+        limit: isUnlimited ? null : (out.user.itemLimit || 40),
+        remaining: isUnlimited ? null : Math.max(0, (out.user.itemLimit || 40) - items.length),
+        unlimited: isUnlimited
       };
-      if (!localStorage.getItem(USER_KEY) || userName() === 'Gast') {
-        localStorage.setItem(USER_KEY, JSON.stringify({ name: out.user.name || 'Gast', since: Date.now() }));
-        $('userName').textContent = '👤 ' + userName();
+      if (out.user.name) {
+        localStorage.setItem(USER_KEY, JSON.stringify({ name: out.user.name, since: Date.now() }));
+        $('userName').textContent = '👤 ' + out.user.name;
       }
     }
   } catch (e) {
@@ -266,20 +424,20 @@ async function redeemLicense() {
   const key = inp ? inp.value.trim() : '';
   if (!key) { toastShort('Bitte Lizenzschlüssel eingeben'); return; }
   try {
-    const out = await beApi('/api/license', { method: 'POST', body: { key: key } });
+    const out = await beApi('/api/license', { method: 'POST', body: { key } });
     if (out.valid) {
       await loadMe();
       await pullWorker();
       closeUpgrade();
-      toastShort('Lizenz aktiviert (' + out.itemLimit + ' Artikel, werbefrei)');
+      toastShort(out.unlimited ? 'Interne Lizenz aktiv' : 'Lizenz aktiviert (' + out.itemLimit + ' Artikel)');
     }
   } catch (e) {
     toastShort('Ungültiger Lizenzschlüssel');
   }
 }
 
-function openAccount() { renderAccBox(); document.getElementById('accDlg').showModal(); }
-function closeAcc() { document.getElementById('accDlg').close(); }
+function openAccount() { renderAccBox(); $('accDlg').showModal(); }
+function closeAcc() { $('accDlg').close(); }
 
 function renderAccBox() {
   const box = $('accBox');
@@ -287,34 +445,46 @@ function renderAccBox() {
   const u = accUser();
   let html = '';
   if (u) {
-    const tierName = u.licenseTier === 'pro' ? '⭐ Pro (240 Artikel)' : u.licenseTier === 'plus' ? '⭐ Plus (140 Artikel)' : 'Free (40 Artikel)';
+    const tierName = u.licenseTier === 'internal'
+      ? '🛠️ Intern (unbegrenzt · werbefrei)'
+      : u.licenseTier === 'pro'
+        ? '⭐ Pro (240 Artikel)'
+        : u.licenseTier === 'plus'
+          ? '⭐ Plus (140 Artikel)'
+          : 'Free (40 Artikel)';
     const bonusTxt = (u.bonusItemLimit > 0 && u.bonusExpiresAt)
       ? '<br><small style="color:var(--green)">+' + u.bonusItemLimit + ' Bonus-Artikel aktiv bis ' + new Date(u.bonusExpiresAt).toLocaleDateString('de-DE') + '</small>'
       : '';
     html += '<div class="card"><b>👤 ' + esc(u.name) + '</b><br><small>' + esc(u.email) + '</small><br>' +
       'Haushalt: <b>' + esc(u.householdName || 'Mein Haushalt') + '</b><br>' +
-      'Tarif: ' + tierName + ' · Limit: <b>' + (u.itemLimit || 40) + '</b>' + bonusTxt + '<br>' +
+      'Tarif: ' + tierName + (u.unlimited ? '' : ' · Limit: <b>' + (u.itemLimit || 40) + '</b>') + bonusTxt + '<br>' +
       'Einladungscode: <code>' + esc(u.inviteCode || '-') + '</code>' +
-      '<div class="frow" style="margin-top:.5rem"><button class="primary" onclick="closeAcc();openUpgrade()">Tarif / Limit verwalten</button></div>' +
-      '<div class="frow"><input id="accJoinCode" placeholder="Code eines Haushalts" style="flex:1">' +
-      '<button onclick="accJoin()">Beitreten</button>' +
-      '<button onclick="accLogout()">Abmelden</button></div></div>';
+      '<div class="frow" style="margin-top:.55rem"><button class="primary" onclick="closeAcc();openUpgrade()">Tarif / Limit</button>' +
+      '<button class="ghost" onclick="accLogout()">Abmelden</button></div></div>' +
+      '<div class="card"><b>Haushalt beitreten</b>' +
+      '<div class="frow" style="margin-top:.4rem"><input id="accJoinCode" placeholder="Code eingeben">' +
+      '<button class="ghost" onclick="accJoin()" style="flex:none">Beitreten</button></div></div>';
   } else {
     html += '<div class="card"><b>Anmelden / Registrieren</b>' +
       '<input class="acc-in" id="accEmail" placeholder="E-Mail">' +
       '<input class="acc-in" id="accPass" type="password" placeholder="Passwort (min. 8 Zeichen)">' +
-      '<input class="acc-in" id="accName" placeholder="Name (für Sync-Attribution)">' +
-      '<div class="frow"><button class="primary" onclick="accLogin()">Anmelden</button>' +
-      '<button onclick="accSignup()">Registrieren</button></div></div>';
+      '<input class="acc-in" id="accName" placeholder="Dein Name">' +
+      '<div class="frow" style="margin-top:.5rem"><button class="primary" onclick="accLogin()">Anmelden</button>' +
+      '<button class="ghost" onclick="accSignup()">Registrieren</button></div></div>';
   }
   const mode = syncMode();
   html += '<div class="card"><b>🔄 Sync-Modus</b><br>' +
-    '<label><input type="radio" name="syncmode" value="worker"' + (mode === 'worker' ? ' checked' : '') + ' onchange="setSyncMode(\'worker\')"> Cloud (Worker-Backend)</label><br>' +
-    '<label><input type="radio" name="syncmode" value="github"' + (mode === 'github' ? ' checked' : '') + ' onchange="setSyncMode(\'github\')"> GitHub (Legacy-Modus)</label></div>';
+    '<label style="display:block;margin-top:.3rem"><input type="radio" name="syncmode" value="worker"' + (mode === 'worker' ? ' checked' : '') + ' onchange="setSyncMode(\'worker\')"> Cloud (Standard)</label>' +
+    '<label style="display:block;margin-top:.2rem"><input type="radio" name="syncmode" value="github"' + (mode === 'github' ? ' checked' : '') + ' onchange="setSyncMode(\'github\')"> GitHub (Legacy)</label></div>';
   box.innerHTML = html;
 }
 
-// ---------- Kontingent, Upgrade-Modal & Affiliate-Banner ----------
+// ---------- Kontingent, Upgrade & Promo ----------
+function isUnlimitedUser() {
+  const u = accUser();
+  return Boolean((currentQuota && currentQuota.unlimited) || (u && (u.unlimited || u.licenseTier === 'internal')));
+}
+
 function updateQuotaUI() {
   const badge = $('quotaBadge');
   if (!badge) return;
@@ -322,66 +492,62 @@ function updateQuotaUI() {
     badge.style.display = 'none';
     return;
   }
+  badge.style.display = 'inline-block';
+  if (isUnlimitedUser()) {
+    badge.textContent = items.length + ' · ∞';
+    badge.className = '';
+    return;
+  }
   const u = accUser();
   const limit = (currentQuota && currentQuota.limit) || (u && u.itemLimit) || 40;
   const used = items.length;
-  badge.style.display = 'inline-block';
-  badge.textContent = used + ' / ' + limit + ' Artikel';
+  badge.textContent = used + ' / ' + limit;
   badge.className = used >= limit ? 'full' : (used >= limit * 0.85 ? 'warn' : '');
 }
 
 function openUpgrade(rejectedCount) {
   const box = $('upgradeBox');
   if (!box) return;
+  if (isUnlimitedUser()) {
+    box.innerHTML = '<div class="card"><b>🛠️ Interne Lizenz aktiv</b><br><small>Unbegrenzte Artikel, dauerhaft werbefrei.</small></div>';
+    $('upgradeDlg').showModal();
+    return;
+  }
   const u = accUser();
   const limit = (currentQuota && currentQuota.limit) || (u && u.itemLimit) || 40;
   const used = items.length;
 
-  let warnHtml = '';
-  if (rejectedCount && rejectedCount > 0) {
-    warnHtml = '<div class="card" style="border-color:var(--red);background:#fff5f5;margin-top:.5rem">' +
-      '<b style="color:var(--red)">Limit erreicht (' + used + ' / ' + limit + ' Artikel)</b><br>' +
-      '<small>' + rejectedCount + ' neue(r) Artikel konnte(n) nicht in der Cloud gespeichert werden.</small></div>';
-  } else {
-    warnHtml = '<div class="hint">Aktuelle Nutzung: <b>' + used + ' von ' + limit + ' Artikeln</b> in deinem Haushalt.</div>';
-  }
+  let warnHtml = rejectedCount > 0
+    ? '<div class="card" style="border-color:var(--red);background:var(--red-bg)"><b style="color:var(--red)">Limit erreicht (' + used + ' / ' + limit + ')</b><br><small>' + rejectedCount + ' neue(r) Artikel konnten nicht gespeichert werden.</small></div>'
+    : '<div class="hint" style="margin:0 0 .5rem">Aktuelle Nutzung: <b>' + used + ' von ' + limit + ' Artikeln</b></div>';
 
   let promoUnlockHtml = '';
   if (currentPromo && currentPromo.unlocksItems > 0) {
     promoUnlockHtml = '<div class="tier-box" style="border-color:var(--accent)">' +
-      '<b>🎁 Kostenlos +' + currentPromo.unlocksItems + ' Artikel für 14 Tage</b>' +
-      '<small>' + esc(currentPromo.title) + ' – ' + esc(currentPromo.subtitle) + '</small>' +
-      '<div class="frow"><a class="promo-cta" href="' + BACKEND_URL + esc(currentPromo.clickUrl) + '" target="_blank" rel="sponsored noopener" onclick="markPromoClicked()">' +
-      esc(currentPromo.ctaText) + '</a></div>' +
+      '<b>🎁 +' + currentPromo.unlocksItems + ' Artikel gratis (14 Tage)</b>' +
+      '<small>' + esc(currentPromo.title) + '</small>' +
+      '<div style="margin-top:.45rem"><a class="promo-cta" style="display:inline-block" href="' + BACKEND_URL + esc(currentPromo.clickUrl) + '" target="_blank" rel="sponsored noopener" onclick="awaitingPromoReturn=true">' + esc(currentPromo.ctaText) + '</a></div>' +
       '<div class="promo-legal">Anzeige · Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.</div></div>';
   }
 
   box.innerHTML = warnHtml + promoUnlockHtml +
-    '<div class="tier-box"><b>⭐ Plus (140 Artikel · werbefrei)</b><small>Für größere Vorratskammern & Familien.</small></div>' +
-    '<div class="tier-box"><b>🚀 Pro (240 Artikel · werbefrei)</b><small>Maximaler Platz für Großhaushalte & Selbstversorger.</small></div>' +
-    '<div class="card" style="margin-top:.6rem"><b>🔑 Lizenzschlüssel aktivieren</b>' +
-    '<div class="frow"><input id="licKeyInput" placeholder="z. B. VOR140-XXXX-XXXX" style="flex:1">' +
-    '<button class="primary" onclick="redeemLicense()">Einlösen</button></div></div>';
+    '<div class="tier-box"><b>Beta-Hinweis</b><small>Plus- (140 Artikel) und Pro-Tarife (240 Artikel) folgen nach der Betaphase.</small></div>' +
+    '<div class="card" style="margin-top:.6rem"><b>🔑 Lizenzschlüssel einlösen</b>' +
+    '<div class="frow" style="margin-top:.4rem"><input id="licKeyInput" placeholder="z. B. VOR140-XXXX-XXXX">' +
+    '<button class="primary" onclick="redeemLicense()" style="flex:none">Aktivieren</button></div></div>';
 
-  document.getElementById('upgradeDlg').showModal();
+  $('upgradeDlg').showModal();
 }
-
-function closeUpgrade() { document.getElementById('upgradeDlg').close(); }
-
-function markPromoClicked() {
-  awaitingPromoReturn = true;
-}
+function closeUpgrade() { $('upgradeDlg').close(); }
 
 function renderPromo() {
   const box = $('promoBox');
   if (!box) return;
-  if (syncMode() !== 'worker' || !currentPromo) {
+  if (syncMode() !== 'worker' || !currentPromo || isUnlimitedUser()) {
     box.innerHTML = '';
     return;
   }
-  const boostBadge = currentPromo.unlocksItems > 0
-    ? ' · <b>+' + currentPromo.unlocksItems + ' Artikel Gratis-Boost</b>'
-    : '';
+  const boostBadge = currentPromo.unlocksItems > 0 ? ' · <b>+' + currentPromo.unlocksItems + ' Artikel Boost</b>' : '';
   box.innerHTML =
     '<div class="promo-card">' +
       '<div class="promo-body">' +
@@ -390,13 +556,11 @@ function renderPromo() {
         '<div class="promo-sub">' + esc(currentPromo.subtitle) + '</div>' +
         '<div class="promo-legal">Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.</div>' +
       '</div>' +
-      '<a class="promo-cta" href="' + BACKEND_URL + esc(currentPromo.clickUrl) + '" target="_blank" rel="sponsored noopener" onclick="markPromoClicked()">' +
-        esc(currentPromo.ctaText) +
-      '</a>' +
+      '<a class="promo-cta" href="' + BACKEND_URL + esc(currentPromo.clickUrl) + '" target="_blank" rel="sponsored noopener" onclick="awaitingPromoReturn=true">' + esc(currentPromo.ctaText) + '</a>' +
     '</div>';
 }
 
-// ---------- Lokale Datenhaltung & Sync ----------
+// ---------- Datenhaltung & Sync ----------
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(LKEY) || 'null');
@@ -406,18 +570,18 @@ function load() {
   if (!orte.length) orte = DEFAULT_ORTE.slice();
 }
 function saveLocal() {
-  localStorage.setItem(LKEY, JSON.stringify({ updatedAt: Date.now(), by: userName(), orte: orte, items: items, del: delMap }));
+  localStorage.setItem(LKEY, JSON.stringify({ updatedAt: Date.now(), by: userName(), orte, items, del: delMap }));
   updateQuotaUI();
   markDirty();
 }
-function markDirty() { dirty = true; clearTimeout(pushT); pushT = setTimeout(push, 2000); }
+function markDirty() { dirty = true; clearTimeout(pushT); pushT = setTimeout(push, 1800); }
 
 async function api(path, opts) {
   opts = opts || {};
   const token = localStorage.getItem(TKEY);
   const headers = Object.assign({}, opts.headers || {});
   if (token) headers['Authorization'] = 'Bearer ' + token;
-  return fetch('https://api.github.com' + path, Object.assign({}, opts, { headers: headers }));
+  return fetch('https://api.github.com' + path, Object.assign({}, opts, { headers }));
 }
 
 async function pull() {
@@ -430,14 +594,12 @@ async function pull() {
     const r = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + DATA_FILE + '?ref=main', { headers: { Accept: 'application/vnd.github.raw' } });
     if (r.ok) {
       const remote = JSON.parse(await r.text());
-      const merged = mergeDocs({ updatedAt: lastSync, by: userName(), orte: orte, items: items, del: delMap }, remote);
-      if (JSON.stringify(merged.items) !== JSON.stringify(items) || merged.orte.length !== orte.length) {
-        items = merged.items; orte = merged.orte; delMap = merged.del || {}; lastSync = merged.updatedAt || 0;
-        localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: merged.by, orte: orte, items: items, del: delMap }));
-        render();
-        syncLabel('von ' + (remote.by || 'anderem Gerät'));
-      }
-    } else if (r.status === 404) syncLabel('neu');
+      const merged = mergeDocs({ updatedAt: lastSync, by: userName(), orte, items, del: delMap }, remote);
+      items = merged.items; orte = merged.orte; delMap = merged.del || {}; lastSync = merged.updatedAt || 0;
+      localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: merged.by, orte, items, del: delMap }));
+      render();
+      syncLabel('GitHub aktuell');
+    }
   } catch (e) { syncLabel('offline'); }
   busy = false;
 }
@@ -450,23 +612,17 @@ async function pullWorker() {
     if (out.quota) currentQuota = out.quota;
     currentPromo = out.promoBanner || null;
     renderPromo();
-
     if (out.data) {
-      // Im Cloud-Modus ist der normalisierte D1-Stand maßgeblich (bei leerem lokalen Cache direkt übernehmen)
-      const serverItems = Array.isArray(out.data.items) ? out.data.items : [];
-      const serverOrte = Array.isArray(out.data.orte) && out.data.orte.length ? out.data.orte : DEFAULT_ORTE.slice();
-      items = serverItems;
-      orte = serverOrte;
+      items = Array.isArray(out.data.items) ? out.data.items : [];
+      orte = Array.isArray(out.data.orte) && out.data.orte.length ? out.data.orte : DEFAULT_ORTE.slice();
       delMap = {};
       lastSync = out.updatedAt || Date.now();
-      localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: out.data.by || userName(), orte: orte, items: items, del: delMap }));
+      localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: out.data.by || userName(), orte, items, del: delMap }));
       render();
       syncLabel('Cloud aktuell');
-    } else {
-      syncLabel('Cloud neu');
     }
     updateQuotaUI();
-  } catch (e) { syncLabel('Cloud-Fehler: ' + e.message); toastShort('Cloud-Fehler: ' + e.message); }
+  } catch (e) { syncLabel('Cloud-Fehler'); }
   busy = false;
 }
 
@@ -477,7 +633,7 @@ async function pushFile(path, data, msg) {
   else if (head.status !== 404) throw new Error('GitHub ' + head.status);
   return api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + path, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: msg, content: btoa(unescape(encodeURIComponent(JSON.stringify(data)))), sha: sha, branch: 'main' })
+    body: JSON.stringify({ message: msg, content: btoa(unescape(encodeURIComponent(JSON.stringify(data)))), sha, branch: 'main' })
   });
 }
 
@@ -502,14 +658,9 @@ async function push() {
   if (!token || !navigator.onLine) return;
   busy = true;
   try {
-    const d = { updatedAt: Date.now(), by: userName(), orte: orte, items: items, del: delMap };
-    let merged = d;
-    try {
-      const rr = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/' + DATA_FILE + '?ref=main', { headers: { Accept: 'application/vnd.github.raw' } });
-      if (rr.ok) merged = mergeDocs(d, JSON.parse(await rr.text()));
-    } catch (e) {}
-    const put = await pushFile(DATA_FILE, merged, 'Vorräte aktualisiert');
-    if (put.ok) { items = merged.items; orte = merged.orte; delMap = merged.del || {}; localStorage.setItem(LKEY, JSON.stringify({ updatedAt: merged.updatedAt, by: merged.by, orte: orte, items: items, del: delMap })); dirty = false; lastSync = merged.updatedAt; render(); syncLabel('von ' + userName()); }
+    const d = { updatedAt: Date.now(), by: userName(), orte, items, del: delMap };
+    const put = await pushFile(DATA_FILE, d, 'Vorräte aktualisiert');
+    if (put.ok) { dirty = false; lastSync = d.updatedAt; syncLabel('GitHub gespeichert'); }
   } catch (e) {}
   busy = false;
   if (pushQueued) { pushQueued = false; if (dirty) push(); }
@@ -519,28 +670,20 @@ async function pushWorker() {
   if (!accToken() || !navigator.onLine) return;
   busy = true;
   try {
-    const d = { updatedAt: Date.now(), by: userName(), orte: orte, items: items, del: delMap };
+    const d = { updatedAt: Date.now(), by: userName(), orte, items, del: delMap };
     const out = await beApi('/api/data/vorraete', { method: 'PUT', body: { data: d, updatedAt: lastSync } });
-
     if (out.quota) currentQuota = out.quota;
-    if (out.promoBanner !== undefined) {
-      currentPromo = out.promoBanner;
-      renderPromo();
-    }
-
+    if (out.promoBanner !== undefined) { currentPromo = out.promoBanner; renderPromo(); }
     if (out.data) {
       items = out.data.items || [];
       orte = (out.data.orte && out.data.orte.length) ? out.data.orte : DEFAULT_ORTE.slice();
     }
-    delMap = {};
-    dirty = false;
-    lastSync = out.updatedAt || Date.now();
-    localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: userName(), orte: orte, items: items, del: delMap }));
+    delMap = {}; dirty = false; lastSync = out.updatedAt || Date.now();
+    localStorage.setItem(LKEY, JSON.stringify({ updatedAt: lastSync, by: userName(), orte, items, del: delMap }));
     render();
     updateQuotaUI();
-
     if (out._httpStatus === 402 || out.error === 'ITEM_LIMIT_REACHED') {
-      syncLabel('Limit erreicht (' + (out.limit || 40) + ' Artikel)');
+      syncLabel('Limit erreicht');
       openUpgrade(out.rejectedCount || 1);
     } else {
       syncLabel('Cloud gespeichert');
@@ -550,123 +693,196 @@ async function pushWorker() {
   if (pushQueued) { pushQueued = false; if (dirty) push(); }
 }
 
-function syncNow() { (dirty ? push() : pull()); }
-function syncLabel(txt) { $('sync').textContent = '🔄 ' + APP_VERSION + ' (' + (syncMode() === 'worker' ? 'Cloud' : 'GitHub') + ') – ' + txt; }
+function syncNow() { dirty ? push() : pull(); }
+function syncLabel(txt) { $('sync').textContent = '🔄 ' + (syncMode() === 'worker' ? 'Cloud' : 'GitHub') + ' · ' + txt; }
 
-// ---------- Vorrats-Aktionen ----------
-function addItem() {
-  const name = $('fName').value.trim();
-  if (!name) return;
+// ---------- Artikel-Modal (Neu & Bearbeiten) ----------
+function fillModalOrte(selected) {
+  $('mOrt').innerHTML = orte.map(o => '<option' + (o === selected ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+}
 
-  // Clientseitige Vorab-Prüfung im Cloud-Modus für direktes Feedback
-  if (syncMode() === 'worker' && accToken()) {
-    const u = accUser();
-    const limit = (currentQuota && currentQuota.limit) || (u && u.itemLimit) || 40;
-    if (items.length >= limit) {
-      openUpgrade(1);
-      return;
+function openItemModal(key, prefillName) {
+  editingKey = key || null;
+  if (editingKey) {
+    const it = items.find(x => x.key === editingKey);
+    if (!it) return;
+    $('itemDlgTitle').textContent = 'Artikel bearbeiten';
+    $('modalScanRow').style.display = 'none';
+    $('mDelBtn').style.display = 'block';
+    $('mName').value = it.name || '';
+    $('mMenge').value = it.menge !== undefined ? it.menge : '';
+    $('mEinheit').value = it.einheit || 'Pkg';
+    $('mMindest').value = it.mindest || '';
+    $('mMhd').value = it.mhd || '';
+    fillModalOrte(it.ort || orte[0]);
+  } else {
+    if (syncMode() === 'worker' && accToken() && !isUnlimitedUser()) {
+      const u = accUser();
+      const limit = (currentQuota && currentQuota.limit) || (u && u.itemLimit) || 40;
+      if (items.length >= limit) { openUpgrade(1); return; }
     }
+    $('itemDlgTitle').textContent = 'Neuer Artikel';
+    $('modalScanRow').style.display = 'flex';
+    $('mDelBtn').style.display = 'none';
+    $('mName').value = prefillName || '';
+    $('mMenge').value = '1';
+    $('mEinheit').value = 'Pkg';
+    $('mMindest').value = '';
+    $('mMhd').value = '';
+    const defaultOrt = (activeFilter !== 'ALL' && activeFilter !== 'ALERT') ? activeFilter : orte[0];
+    fillModalOrte(defaultOrt);
   }
+  $('itemDlg').showModal();
+  setTimeout(() => $('mName').focus(), 60);
+}
 
-  items.push({
-    key: 'v-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-    name: name,
-    menge: $('fMenge').value.trim(),
-    einheit: $('fEinheit').value,
-    mindest: $('fMindest').value.trim(),
-    ort: $('fOrt').value,
-    mhd: $('fMhd').value || '',
+function closeItemModal() { $('itemDlg').close(); editingKey = null; }
+
+function saveItemModal() {
+  const name = $('mName').value.trim();
+  if (!name) { toastShort('Bitte Artikelnamen eingeben'); $('mName').focus(); return; }
+  const data = {
+    name,
+    menge: $('mMenge').value.trim(),
+    einheit: $('mEinheit').value,
+    mindest: $('mMindest').value.trim(),
+    ort: $('mOrt').value || orte[0],
+    mhd: $('mMhd').value || '',
     upd: Date.now()
-  });
-  $('fName').value = ''; $('fMenge').value = ''; $('fMindest').value = ''; $('fMhd').value = '';
-  saveLocal(); render();
+  };
+  if (editingKey) {
+    const it = items.find(x => x.key === editingKey);
+    if (it) Object.assign(it, data);
+  } else {
+    items.push(Object.assign({ key: 'v-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) }, data));
+  }
+  closeItemModal();
+  saveLocal();
+  render();
+}
+
+function deleteFromModal() {
+  if (!editingKey) return;
+  const key = editingKey;
+  delMap[key] = Date.now();
+  items = items.filter(it => it.key !== key);
+  closeItemModal();
+  saveLocal();
+  render();
+  toastShort('Artikel gelöscht');
 }
 
 function bump(key, delta) {
   const it = items.find(x => x.key === key);
   if (!it) return;
   const m = num(it.menge) + delta;
-  it.menge = (m < 0 ? 0 : Math.round(m * 100) / 100);
+  it.menge = String(m < 0 ? 0 : Math.round(m * 100) / 100);
   it.upd = Date.now();
-  saveLocal(); render();
-}
-
-function delItem(key) { delMap[key] = Date.now(); items = items.filter(it => it.key !== key); saveLocal(); render(); }
-
-function editItem(key) {
-  const it = items.find(x => x.key === key);
-  if (!it) return;
-  const n = prompt('Name:', it.name); if (n === null) return; it.name = n.trim() || it.name;
-  const m = prompt('Menge:', it.menge || ''); if (m !== null) it.menge = m.trim();
-  const mi = prompt('Mindestbestand:', it.mindest || ''); if (mi !== null) it.mindest = mi.trim();
-  const mh = prompt('MHD (JJJJ-MM-TT, leer = keins):', it.mhd || ''); if (mh !== null) it.mhd = mh.trim();
-  const o = prompt('Lagerort (' + orte.join(', ') + '):', it.ort || orte[0]); if (o !== null && o.trim()) it.ort = o.trim();
-  if (!orte.includes(it.ort)) { orte.push(it.ort); }
-  it.upd = Date.now();
-  saveLocal(); render();
+  saveLocal();
+  render();
 }
 
 function ortDialog() {
   const n = prompt('Neuer Lagerort:');
-  if (n && n.trim() && !orte.includes(n.trim())) { orte.push(n.trim()); saveLocal(); fillOrte(); render(); }
+  if (n && n.trim() && !orte.includes(n.trim())) {
+    orte.push(n.trim());
+    saveLocal();
+    render();
+  }
 }
 
 function mhdState(mhd) {
   if (!mhd) return 0;
-  const t = new Date(mhd + 'T23:59:59').getTime();
-  const days = (t - Date.now()) / 86400000;
+  const days = (new Date(mhd + 'T23:59:59').getTime() - Date.now()) / 86400000;
   if (days < 0) return 2;
   if (days <= 3) return 1;
   return 0;
 }
 
+function isAlert(it) {
+  const exp = mhdState(it.mhd);
+  const low = num(it.mindest) > 0 && num(it.menge) < num(it.mindest);
+  return low || exp > 0;
+}
+
+function setFilter(f) { activeFilter = f; render(); }
+
+function renderFilters(alertCount) {
+  const el = $('filterChips');
+  if (!el) return;
+  let html = '<button class="chip' + (activeFilter === 'ALL' ? ' active' : '') + '" onclick="setFilter(\'ALL\')">Alle (' + items.length + ')</button>';
+  if (alertCount > 0 || activeFilter === 'ALERT') {
+    html += '<button class="chip alert' + (activeFilter === 'ALERT' ? ' active' : '') + '" onclick="setFilter(\'ALERT\')">⚠️ Knapp / MHD (' + alertCount + ')</button>';
+  }
+  orte.forEach(o => {
+    const cnt = items.filter(it => (it.ort || 'Sonstiges') === o).length;
+    html += '<button class="chip' + (activeFilter === o ? ' active' : '') + '" onclick="setFilter(\'' + esc(o).replace(/'/g, "\\'") + '\')">' + esc(o) + (cnt ? ' (' + cnt + ')' : '') + '</button>';
+  });
+  el.innerHTML = html;
+}
+
 function render() {
-  fillOrte();
   updateQuotaUI();
+  const q = ($('searchInput').value || '').trim().toLowerCase();
+  const alertCount = items.filter(isAlert).length;
+  renderFilters(alertCount);
+
+  const visible = items.filter(it => {
+    if (q && !String(it.name || '').toLowerCase().includes(q) && !String(it.ort || '').toLowerCase().includes(q)) return false;
+    if (activeFilter === 'ALERT') return isAlert(it);
+    if (activeFilter !== 'ALL' && (it.ort || 'Sonstiges') !== activeFilter) return false;
+    return true;
+  });
+
+  if (!visible.length) {
+    $('list').innerHTML = items.length
+      ? '<div class="empty">Keine Treffer für diesen Filter.</div>'
+      : '<div class="empty">Noch keine Vorräte.<br>Tippe unten rechts auf <b>＋</b> für deinen ersten Artikel.</div>';
+    return;
+  }
+
   let html = '';
   orte.forEach(ort => {
-    const its = items.filter(it => (it.ort || 'Sonstiges') === ort);
+    const its = visible.filter(it => (it.ort || 'Sonstiges') === ort);
     if (!its.length) return;
-    html += '<div class="ort-head"><b>' + esc(ort) + '</b> <span style="color:var(--muted);font-size:.8rem">(' + its.length + ')</span></div>';
+    html += '<div class="ort-head"><b>' + esc(ort) + '</b><span>' + its.length + '</span></div>';
     html += its.map(it => {
       const exp = mhdState(it.mhd);
       const low = num(it.mindest) > 0 && num(it.menge) < num(it.mindest);
       let badges = '';
-      if (low) badges += '<span class="badge">unter Mindest</span>';
+      if (low) badges += '<span class="badge">Knapp</span>';
       if (exp === 1) badges += '<span class="badge orange">MHD bald</span>';
-      if (exp === 2) badges += '<span class="badge">MHD abgelaufen</span>';
+      if (exp === 2) badges += '<span class="badge">Abgelaufen</span>';
+      const mhdTxt = it.mhd ? '<span>MHD ' + esc(it.mhd) + '</span>' : '';
       return '<div class="item' + (low || exp === 2 ? ' warn' : exp === 1 ? ' soon' : '') + '">' +
-        '<div class="txt" onclick="editItem(\'' + it.key + '\')"><div class="name">' + esc(it.name) + '</div>' +
-        '<div class="sub">' + badges + (it.mhd ? 'MHD ' + esc(it.mhd) : '') + '</div></div>' +
-        '<div class="qty"><button onclick="bump(\'' + it.key + '\',-1)">−</button>' +
-        '<input value="' + esc(it.menge || 0) + '" onchange="setMenge(\'' + it.key + '\',this.value)" inputmode="decimal">' +
-        '<span style="font-size:.75rem;color:var(--muted)">' + esc(it.einheit || '') + '</span>' +
-        '<button onclick="bump(\'' + it.key + '\',1)">＋</button></div>' +
-        '<button class="del" onclick="delItem(\'' + it.key + '\')">✕</button></div>';
+        '<div class="txt" onclick="openItemModal(\'' + it.key + '\')">' +
+          '<div class="name">' + esc(it.name) + '</div>' +
+          ((badges || mhdTxt) ? '<div class="sub">' + badges + mhdTxt + '</div>' : '') +
+        '</div>' +
+        '<div class="qty">' +
+          '<button onclick="bump(\'' + it.key + '\',-1)" aria-label="Minus">−</button>' +
+          '<div class="qty-val" onclick="openItemModal(\'' + it.key + '\')">' + esc(it.menge || 0) + ' <span class="qty-unit">' + esc(it.einheit || '') + '</span></div>' +
+          '<button onclick="bump(\'' + it.key + '\',1)" aria-label="Plus">＋</button>' +
+        '</div>' +
+      '</div>';
     }).join('');
   });
-  $('list').innerHTML = html || '<div class="empty">Noch keine Vorräte. Leg oben deinen ersten Artikel an.</div>';
+  $('list').innerHTML = html;
 }
 
-function setMenge(key, v) { const it = items.find(x => x.key === key); if (!it) return; it.menge = String(num(v)); it.upd = Date.now(); saveLocal(); render(); }
-function fillOrte() {
-  const cur = $('fOrt').value;
-  $('fOrt').innerHTML = orte.map(o => '<option' + (o === (cur || orte[0]) ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
-}
-
-// ---------- Rezepte / Kochen (vorbereitet für V2) ----------
+// ---------- Rezepte / Kochen ----------
 let recipes = [];
 async function kochenDialog() {
   const token = localStorage.getItem(TKEY);
-  if (!token) { alert('Kein GitHub-Zugang gefunden. Das Rezepte-Modul wird aktuell auf Cloud-Sync umgestellt.'); return; }
+  if (!token) { toastShort('Rezepte-Modul wird aktuell auf Cloud-Sync umgestellt'); return; }
   const r = await api('/repos/' + REPO.owner + '/' + REPO.repo + '/contents/recipes?ref=main');
   if (!r.ok) { alert('Rezept-Ordner konnte nicht geladen werden (' + r.status + ')'); return; }
   recipes = (await r.json()).filter(f => f.name.endsWith('.md')).map(f => f.name.slice(0, -3)).sort();
   $('cookSel').innerHTML = recipes.map(t => '<option>' + esc(t) + '</option>').join('');
   $('cookOut').textContent = '';
-  document.getElementById('cookDlg').showModal();
+  $('cookDlg').showModal();
 }
-function closeDlg() { document.getElementById('cookDlg').close(); }
+function closeDlg() { $('cookDlg').close(); }
 async function cookDo() {
   const id = $('cookSel').value;
   if (!id) return;
@@ -682,17 +898,21 @@ async function cookDo() {
       const it = matchItem(z.name);
       if (!it) { fehlt.push(z); return; }
       const need = num(z.menge), have = num(it.menge);
-      if (need > 0 && have >= need && unitOk(it.einheit, z.einheit)) { it.menge = String(Math.round((have - need) * 100) / 100); it.upd = Date.now(); abgezogen.push(z.name + ' (' + z.menge + ' ' + (z.einheit || '') + ' von ' + have + ')'); }
-      else unsicher.push(z.name + ': ' + z.menge + ' ' + (z.einheit || '') + ' benötigt, Vorrat ' + it.menge + ' ' + (it.einheit || ''));
+      if (need > 0 && have >= need && unitOk(it.einheit, z.einheit)) {
+        it.menge = String(Math.round((have - need) * 100) / 100);
+        it.upd = Date.now();
+        abgezogen.push(z.name + ' (' + z.menge + ' ' + (z.einheit || '') + ')');
+      } else {
+        unsicher.push(z.name + ': ' + z.menge + ' ' + (z.einheit || '') + ' benötigt, Vorrat ' + it.menge + ' ' + (it.einheit || ''));
+      }
     });
     await push();
     if (fehlt.length) await fehltAufListe(id, fehlt);
     let out = '';
     if (abgezogen.length) out += 'Vom Vorrat abgezogen:\n· ' + abgezogen.join('\n· ') + '\n';
-    if (unsicher.length) out += 'Menge prüfen (nicht automatisch abgezogen):\n· ' + unsicher.join('\n· ') + '\n';
-    if (fehlt.length) out += 'Auf die Einkaufsliste gesetzt:\n· ' + fehlt.map(f => f.name).join('\n· ');
-    if (!out) out = 'Nichts zu tun.';
-    $('cookOut').textContent = out;
+    if (unsicher.length) out += 'Menge prüfen:\n· ' + unsicher.join('\n· ') + '\n';
+    if (fehlt.length) out += 'Auf Einkaufsliste:\n· ' + fehlt.map(f => f.name).join('\n· ');
+    $('cookOut').textContent = out || 'Nichts zu tun.';
     render();
   } catch (e) { $('cookOut').textContent = 'Fehler: ' + e.message; }
 }
@@ -708,13 +928,13 @@ function parseZutaten(md) {
 }
 function normEinheit(u) {
   u = String(u || '').toLowerCase().replace('.', '');
-  const map = { gramm: 'g', gr: 'g', g: 'g', kilogramm: 'kg', kg: 'kg', milliliter: 'ml', ml: 'ml', liter: 'l', l: 'l', stück: 'Stk', stk: 'Stk', st: 'Stk', glas: 'Gl', gl: 'Gl', dose: 'Ds', ds: 'Ds', dos: 'Ds', packung: 'Pkg', pkg: 'Pkg', pck: 'Pkg', pack: 'Pkg', el: 'El', tl: 'Tl' };
+  const map = { gramm:'g', gr:'g', g:'g', kilogramm:'kg', kg:'kg', milliliter:'ml', ml:'ml', liter:'l', l:'l', stück:'Stk', stk:'Stk', st:'Stk', glas:'Gl', gl:'Gl', dose:'Ds', ds:'Ds', packung:'Pkg', pkg:'Pkg', el:'El', tl:'Tl' };
   return map[u] || u;
 }
 function unitOk(a, b) {
   a = normEinheit(a); b = normEinheit(b);
   if (!a || !b) return true;
-  const fam = { g: 'g', kg: 'g', ml: 'ml', l: 'ml', Stk: 'Stk', Pkg: 'Stk', Gl: 'Stk', Ds: 'Stk', El: 'Stk', Tl: 'Stk' };
+  const fam = { g:'g', kg:'g', ml:'ml', l:'ml', Stk:'Stk', Pkg:'Stk', Gl:'Stk', Ds:'Stk', El:'Stk', Tl:'Stk' };
   return fam[a] === fam[b];
 }
 function normName(s) { return s.toLowerCase().replace(/[äöüß]/g, c => ({'ä':'ae','ö':'oe','ü':'ue','ß':'ss'}[c])).replace(/[^a-z0-9]/g, ''); }
@@ -737,11 +957,10 @@ async function fehltAufListe(rezeptId, fehlt) {
   fehlt.forEach(f => {
     const key = 'auto-' + normName(f.name).slice(0, 40);
     if (!d.items.some(it => it.key === key || normName(it.name) === normName(f.name)))
-      d.items.push({ key: key, name: f.name, menge: f.menge ? f.menge + (f.einheit ? ' ' + f.einheit : '') : '', quelle: 'Rezept: ' + rezeptId });
+      d.items.push({ key, name: f.name, menge: f.menge ? f.menge + (f.einheit ? ' ' + f.einheit : '') : '', quelle: 'Rezept: ' + rezeptId });
   });
   d.updatedAt = Date.now(); d.by = userName();
-  const put = await pushFile(LIST_FILE, d, 'Fehlende Zutaten aus ' + rezeptId + ' auf die Einkaufsliste');
-  if (put.ok) syncLabel('Einkaufsliste aktualisiert');
+  await pushFile(LIST_FILE, d, 'Fehlende Zutaten aus ' + rezeptId);
 }
 
 // ---------- Foto- & Barcode-Erkennung ----------
@@ -751,12 +970,11 @@ async function fotoErkennen(input) {
   input.value = '';
   if (!file) return;
   const key = localStorage.getItem(GKEY);
-  if (!key) { alert('Kein Gemini-Key gefunden. Öffne einmal die Rezepte-App → Mehr → Einstellungen, dort ist er gespeichert.'); return; }
+  if (!key) { alert('Kein Gemini-Key gefunden.'); return; }
   toastShort('Bild wird analysiert …');
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
-    const max = 900;
-    const sc = Math.min(1, max / Math.max(img.width, img.height));
+    const sc = Math.min(1, 900 / Math.max(img.width, img.height));
     const c = document.createElement('canvas');
     c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -764,33 +982,30 @@ async function fotoErkennen(input) {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [
-        { text: 'Das Foto zeigt ein Lebensmittel bzw. ein Produkt (Verpackung oder Etikett). Nenne den Produktnamen, wie er auf einer Einkaufsliste stehen wuerde (kurz, deutsch, z. B. Hafermilch Barista oder Kichererbsen Dose). Wenn das Bild kein Produkt zeigt oder unklar ist, antworte nur mit UNKLAR. Antworte ausschliesslich mit dem Produktnamen bzw. UNKLAR, ohne Satzzeichen.' },
+        { text: 'Nenne nur den kurzen deutschen Produktnamen des Lebensmittels auf dem Foto (z. B. Hafermilch Barista). Wenn unklar, antworte nur mit UNKLAR.' },
         { inline_data: { mime_type: 'image/jpeg', data: b64 } }
       ] }] })
     });
     if (!r.ok) throw new Error('Gemini ' + r.status);
     const d = await r.json();
     const parts = ((((d.candidates || [])[0] || {}).content || {}).parts) || [];
-    let name = parts.map(p => p.text || '').join('').trim();
-    if (!name || /UNKLAR/i.test(name)) { alert('Konnte das Produkt nicht erkennen. Foto vom Etikett mit Produktname versuchen.'); return; }
-    $('fName').value = name.replace(/^["']+|["']+$/g, '');
-    $('fMenge').value = '1';
-    $('fName').focus();
-    toastShort('Erkannt: ' + $('fName').value + ' – 1 Pkg vorbelegt, Lagerort wählen');
-  } catch (e) { alert('Bilderkennung fehlgeschlagen: ' + e.message); }
+    const name = parts.map(p => p.text || '').join('').trim();
+    if (!name || /UNKLAR/i.test(name)) { toastShort('Produkt nicht erkannt'); return; }
+    openItemModal(null, name.replace(/^["']+|["']+$/g, ''));
+  } catch (e) { toastShort('Bilderkennung fehlgeschlagen'); }
 }
 
 let scanStream = null, scanInt = null;
 async function scanStart() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('Kamera wird von diesem Browser nicht unterstützt.'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toastShort('Kamera nicht unterstützt'); return; }
   try {
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-  } catch (e) { alert('Kamera-Zugriff verweigert oder nicht möglich.'); return; }
+  } catch (e) { toastShort('Kamera-Zugriff verweigert'); return; }
   const v = $('scanVideo');
   v.srcObject = scanStream;
   $('scanOverlay').style.display = 'flex';
   if (!('BarcodeDetector' in window)) {
-    $('scanInfo').textContent = 'Barcode-Erkennung wird von diesem Browser leider nicht unterstützt.';
+    $('scanInfo').textContent = 'Barcode-Scanner wird von diesem Browser nicht unterstützt.';
     return;
   }
   const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
@@ -808,50 +1023,20 @@ function scanStop() {
   $('scanOverlay').style.display = 'none';
 }
 function handleBarcode(code) {
-  const bc = prompt('Barcode erkannt: ' + code + '\nBarcode (ggf. anpassen):', code);
-  if (!bc) return;
   $('scanInfo').textContent = 'Suche Produkt …';
   $('scanOverlay').style.display = 'flex';
-  fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(bc.trim()) + '.json')
+  fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code.trim()) + '.json')
     .then(r => r.json())
     .then(d => {
       $('scanOverlay').style.display = 'none';
-      let name = d && d.product ? (d.product.product_name_de || d.product.product_name || '') : '';
-      if (!name) name = prompt('Produkt nicht gefunden. Wie heißt der Artikel?');
-      if (!name) return;
-      $('fName').value = name;
-      $('fMenge').value = '1';
-      $('fName').focus();
-      toastShort('Produkt übernommen: 1 Pkg, Lagerort ergänzen');
+      const name = d && d.product ? (d.product.product_name_de || d.product.product_name || '') : '';
+      openItemModal(null, name);
+      if (!name) toastShort('Produkt nicht gefunden – Namen ergänzen');
     })
-    .catch(() => { $('scanOverlay').style.display = 'none'; const name = prompt('Produktabfrage fehlgeschlagen. Artikelname:'); if (name) $('fName').value = name; });
+    .catch(() => { $('scanOverlay').style.display = 'none'; openItemModal(null, ''); });
 }
 
 function toastShort(msg) {
   const el = document.createElement('div');
   el.textContent = msg;
-  el.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#333;color:#fff;padding:.5rem .9rem;border-radius:10px;font-size:.85rem;z-index:120;max-width:90vw;text-align:center';
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2500);
-}
-
-// Nach Rückkehr vom Partner-Link Bonus-Kontingent sofort aktualisieren
-document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState === 'visible' && awaitingPromoReturn) {
-    awaitingPromoReturn = false;
-    await loadMe();
-    await pullWorker();
-    closeUpgrade();
-    toastShort('Kontingent aktualisiert');
-  }
-});
-
-load();
-render();
-$('userName').textContent = '👤 ' + userName();
-$('verBadge').textContent = APP_VERSION;
-if (userName() === 'Gast') renameUser();
-loadMe().then(() => syncNow());
-</script>
-</body>
-</html>
+  el.style.cssText = 'position:fixed;left:50%;bottom:84px;
