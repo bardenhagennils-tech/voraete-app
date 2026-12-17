@@ -61,8 +61,7 @@
     border-radius:12px; font-size:1.1rem; background:#fff;
   }
 
- 
- /* Mehrzeilige Filter-Pills + Dropdown */
+  /* Mehrzeilige Filter-Pills + Dropdown */
   .chips {
     display:flex; flex-wrap:wrap; gap:.35rem; align-items:center;
     margin-bottom:.55rem;
@@ -80,6 +79,11 @@
     cursor:pointer; max-width:100%;
   }
   .chip-select.active { background:var(--text); color:#fff; border-color:var(--text); font-weight:600; }
+
+  /* Sekundäre Aktionen */
+  .quick-tools { display:flex; gap:.4rem; margin-bottom:.6rem; }
+  .quick-tools button { flex:1; font-size:.8rem; padding:.42rem .5rem; background:#fff; border-radius:10px; }
+
   /* Listen & Artikel-Karten */
   .ort-head { display:flex; align-items:center; margin:1rem 0 .4rem .15rem; }
   .ort-head b { font-size:.92rem; color:var(--text); letter-spacing:.01em; }
@@ -148,12 +152,8 @@
   .acc-in { width:100%; margin-top:.4rem; }
   #cookOut { font-size:.84rem; margin-top:.6rem; white-space:pre-wrap; }
 
-  /* Kamera-Overlay */
-  #scanOverlay { position:fixed; inset:0; background:#000; z-index:100; display:none; flex-direction:column; }
-  #scanOverlay video { flex:1; width:100%; object-fit:cover; }
-  #scanBar { color:#fff; text-align:center; padding:.8rem; font-size:.9rem; }
-  #scanBar button { margin-left:.6rem; }
-.bon-row {
+  /* Kassenbon-Import */
+  .bon-row {
     display:flex; align-items:center; gap:.45rem;
     background:var(--bg); border:1px solid var(--line);
     border-radius:10px; padding:.45rem .55rem;
@@ -164,6 +164,13 @@
   .bon-sub { display:flex; gap:.3rem; }
   .bon-sub input { width:3.6rem; flex:none; }
   .bon-sub select { flex:1; min-width:0; }
+
+  /* Kamera-Overlay */
+  #scanOverlay { position:fixed; inset:0; background:#000; z-index:100; display:none; flex-direction:column; }
+  #scanOverlay video { flex:1; width:100%; object-fit:cover; }
+  #scanBar { color:#fff; text-align:center; padding:.8rem; font-size:.9rem; }
+  #scanBar button { margin-left:.6rem; }
+
   /* Affiliate-Banner */
   .promo-card { background:#fffdf8; border:1px solid #e6dac3; border-radius:12px; padding:.65rem .75rem; margin-top:1rem; display:flex; align-items:center; gap:.65rem; }
   .promo-body { flex:1; min-width:0; }
@@ -190,7 +197,7 @@
 
 <main>
   <div class="search-bar">
-    <input id="searchInput" type="search" placeholder="Vorrat durchsuchen …" oninput="render()">
+    <input id="searchInput" name="search-filter" type="search" autocomplete="new-password" data-lpignore="true" placeholder="Vorrat durchsuchen …" oninput="render()">
     <button class="icon-btn" onclick="scanStart()" title="Barcode scannen">📷</button>
     <button class="icon-btn" onclick="$('fotoFile').click()" title="Produktfoto">🖼</button>
     <input type="file" id="fotoFile" accept="image/*" capture="environment" style="display:none" onchange="fotoErkennen(this)">
@@ -198,7 +205,7 @@
 
   <div class="chips" id="filterChips"></div>
 
-<div class="quick-tools">
+  <div class="quick-tools">
     <button onclick="kochenDialog()">👨‍🍳 Rezept kochen</button>
     <button onclick="ortDialog()">＋ Lagerort</button>
     <button onclick="$('bonFile').click()">🧾 Kassenbon</button>
@@ -227,6 +234,7 @@
   <div class="scan-row" id="modalScanRow">
     <button type="button" onclick="closeItemModal();scanStart()">📷 Barcode</button>
     <button type="button" onclick="closeItemModal();$('fotoFile').click()">🖼 Produktfoto</button>
+    <button type="button" onclick="closeItemModal();$('bonFile').click()">🧾 Kassenbon</button>
   </div>
   <div class="field">
     <label for="mName">Artikelname</label>
@@ -267,6 +275,20 @@
   </div>
 </dialog>
 
+<!-- Kassenbon-Import -->
+<dialog id="bonDlg">
+  <div class="dlg-head">
+    <b>🧾 Kassenbon übernehmen</b>
+    <button class="dlg-close" onclick="closeBonDlg()">✕</button>
+  </div>
+  <div class="hint" id="bonStatus" style="margin:0 0 .6rem"></div>
+  <div id="bonList" style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:.45rem"></div>
+  <div class="frow" style="margin-top:.85rem">
+    <button class="ghost" onclick="toggleAllBon()" id="bonToggleBtn" style="flex:.9">Alle abwählen</button>
+    <button class="primary" onclick="importBonItems()" style="flex:1.2">Ausgewählte speichern</button>
+  </div>
+</dialog>
+
 <!-- Rezept kochen -->
 <dialog id="cookDlg">
   <div class="dlg-head">
@@ -301,21 +323,9 @@
   </div>
   <div id="upgradeBox"></div>
 </dialog>
-<!-- Kassenbon-Import -->
-<dialog id="bonDlg">
-  <div class="dlg-head">
-    <b>🧾 Kassenbon übernehmen</b>
-    <button class="dlg-close" onclick="closeBonDlg()">✕</button>
-  </div>
-  <div class="hint" id="bonStatus" style="margin:0 0 .6rem"></div>
-  <div id="bonList" style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:.45rem"></div>
-  <div class="frow" style="margin-top:.85rem">
-    <button class="ghost" onclick="toggleAllBon()" id="bonToggleBtn" style="flex:.9">Alle abwählen</button>
-    <button class="primary" onclick="importBonItems()" style="flex:1.2">Ausgewählte speichern</button>
-  </div>
-</dialog>
+
 <script>
-const APP_VERSION = 'v4-ui';
+const APP_VERSION = 'v5-hybrid-bon';
 const TKEY = 'gh-token';
 const USER_KEY = 'rezepte-user-v1';
 const LKEY = 'voraete-app-v1';
@@ -327,6 +337,7 @@ const BACKEND_URL = 'https://haushaltapp-backend.bardenhagen-nils.workers.dev';
 const LS_ACC_TOKEN = 'vorraete-acc-token-v1';
 const LS_ACC_USER = 'vorraete-acc-user-v1';
 const LS_SYNC_MODE = 'vorraete-sync-mode-v1';
+const LS_USER_GEMINI_KEY = 'vorraete-user-gemini-key';
 
 let items = [], orte = [], dirty = false, busy = false, pushT = null, lastSync = 0;
 let delMap = {}, pushQueued = false;
@@ -335,9 +346,9 @@ let currentPromo = null;
 let awaitingPromoReturn = false;
 let activeFilter = 'ALL'; // 'ALL' | 'ALERT' | <Lagerort>
 let editingKey = null;
+let bonCandidates = [];
 
 function $(id) { return document.getElementById(id); }
-// Korrekt:
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; }
 function userName() { try { return (JSON.parse(localStorage.getItem(USER_KEY) || 'null') || {}).name || 'Gast'; } catch (e) { return 'Gast'; } }
@@ -352,6 +363,19 @@ function setSyncMode(m) {
 }
 function accToken() { return localStorage.getItem(LS_ACC_TOKEN) || ''; }
 function accUser() { try { return JSON.parse(localStorage.getItem(LS_ACC_USER) || 'null'); } catch (e) { return null; } }
+
+function saveUserGeminiKey() {
+  const inp = $('userGeminiKeyInput');
+  if (!inp) return;
+  const val = inp.value.trim();
+  if (val) {
+    localStorage.setItem(LS_USER_GEMINI_KEY, val);
+    toastShort('Eigener Gemini-Key gespeichert');
+  } else {
+    localStorage.removeItem(LS_USER_GEMINI_KEY);
+    toastShort('Eigener Gemini-Key entfernt');
+  }
+}
 
 async function beApi(path, opts) {
   opts = opts || {};
@@ -469,6 +493,7 @@ function renderAccBox() {
   const box = $('accBox');
   if (!box) return;
   const u = accUser();
+  const savedGemKey = localStorage.getItem(LS_USER_GEMINI_KEY) || '';
   let html = '';
   if (u) {
     const tierName = u.licenseTier === 'internal'
@@ -498,6 +523,14 @@ function renderAccBox() {
       '<div class="frow" style="margin-top:.5rem"><button class="primary" onclick="accLogin()">Anmelden</button>' +
       '<button class="ghost" onclick="accSignup()">Registrieren</button></div></div>';
   }
+
+  html += '<div class="card"><b>🔑 Eigener Gemini-Key (optional / Free)</b><br>' +
+    '<small style="color:var(--muted)">Für Foto- & Kassenbon-Scan im Free-Tarif. Bleibt nur lokal in deinem Browser.</small>' +
+    '<div class="frow" style="margin-top:.4rem">' +
+      '<input id="userGeminiKeyInput" type="password" placeholder="AIza…" value="' + esc(savedGemKey) + '">' +
+      '<button class="ghost" onclick="saveUserGeminiKey()" style="flex:none">Speichern</button>' +
+    '</div></div>';
+
   const mode = syncMode();
   html += '<div class="card"><b>🔄 Sync-Modus</b><br>' +
     '<label style="display:block;margin-top:.3rem"><input type="radio" name="syncmode" value="worker"' + (mode === 'worker' ? ' checked' : '') + ' onchange="setSyncMode(\'worker\')"> Cloud (Standard)</label>' +
@@ -838,7 +871,7 @@ function renderFilters(alertCount) {
   if (!el) return;
   el.innerHTML = '';
 
-  const MAX_VISIBLE_ORTE = 5; // Anzahl direkter Lagerort-Buttons vor dem Dropdown
+  const MAX_VISIBLE_ORTE = 3;
 
   const addChip = (label, value, isAlertChip) => {
     const btn = document.createElement('button');
@@ -880,9 +913,7 @@ function renderFilters(alertCount) {
       sel.appendChild(opt);
     });
 
-    sel.onchange = () => {
-      setFilter(sel.value || 'ALL');
-    };
+    sel.onchange = () => setFilter(sel.value || 'ALL');
     el.appendChild(sel);
   }
 }
@@ -1029,14 +1060,12 @@ async function fehltAufListe(rezeptId, fehlt) {
   await pushFile(LIST_FILE, d, 'Fehlende Zutaten aus ' + rezeptId);
 }
 
-// ---------- Foto- & Barcode-Erkennung ----------
-const GKEY = 'gemini-key';
+// ---------- Foto-, Kassenbon- & Barcode-Erkennung (Hybrid: BYOK + Worker) ----------
 async function fotoErkennen(input) {
   const file = input.files && input.files[0];
   input.value = '';
   if (!file) return;
-  const key = localStorage.getItem(GKEY);
-  if (!key) { alert('Kein Gemini-Key gefunden.'); return; }
+  if (!accToken()) { toastShort('Bitte zuerst anmelden'); return; }
   toastShort('Bild wird analysiert …');
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
@@ -1045,30 +1074,29 @@ async function fotoErkennen(input) {
     c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     const b64 = c.toDataURL('image/jpeg', 0.8).split(',')[1];
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [
-        { text: 'Nenne nur den kurzen deutschen Produktnamen des Lebensmittels auf dem Foto (z. B. Hafermilch Barista). Wenn unklar, antworte nur mit UNKLAR.' },
-        { inline_data: { mime_type: 'image/jpeg', data: b64 } }
-      ] }] })
+
+    const userKey = localStorage.getItem(LS_USER_GEMINI_KEY) || '';
+    const out = await beApi('/api/ai/scan', {
+      method: 'POST',
+      body: { mode: 'product', imageBase64: b64, mimeType: 'image/jpeg', userApiKey: userKey || undefined }
     });
-    if (!r.ok) throw new Error('Gemini ' + r.status);
-    const d = await r.json();
-    const parts = ((((d.candidates || [])[0] || {}).content || {}).parts) || [];
-    const name = parts.map(p => p.text || '').join('').trim();
-    if (!name || /UNKLAR/i.test(name)) { toastShort('Produkt nicht erkannt'); return; }
-    openItemModal(null, name.replace(/^["']+|["']+$/g, ''));
-  } catch (e) { toastShort('Bilderkennung fehlgeschlagen'); }
+    if (!out.name) { toastShort('Produkt nicht erkannt'); return; }
+    openItemModal(null, out.name);
+  } catch (e) {
+    if (String(e.message).includes('GEMINI_KEY_MISSING')) {
+      toastShort('Bitte eigenen Gemini-Key im Account hinterlegen');
+      openAccount();
+    } else {
+      toastShort('Bilderkennung fehlgeschlagen');
+    }
+  }
 }
-// ---------- Kassenbon-Scanner ----------
-let bonCandidates = [];
 
 async function bonErkennen(input) {
   const file = input.files && input.files[0];
   input.value = '';
   if (!file) return;
-  const key = localStorage.getItem(GKEY);
-  if (!key) { alert('Kein Gemini-Key gefunden (localStorage: gemini-key).'); return; }
+  if (!accToken()) { toastShort('Bitte zuerst anmelden'); return; }
   toastShort('Kassenbon wird ausgewertet …');
   try {
     const img = await new Promise((res, rej) => {
@@ -1084,36 +1112,13 @@ async function bonErkennen(input) {
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     const b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
 
-    const prompt = [
-      'Extrahiere alle gekauften Lebensmittel und Haushaltsartikel von diesem Kassenbon.',
-      'Ignoriere Pfand, Summe, MwSt, Rabattzeilen, Kartenzahlung, Tüten und Nicht-Artikel.',
-      'Antworte ausschließlich als gültiges JSON-Array ohne Markdown-Formatierung:',
-      '[{"name":"Hafermilch","menge":"1","einheit":"l"}]',
-      'Erlaubte Einheiten: Pkg, Stk, g, kg, ml, l, Gl, Ds, El, Tl.'
-    ].join(' ');
-
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key, {
+    const userKey = localStorage.getItem(LS_USER_GEMINI_KEY) || '';
+    const out = await beApi('/api/ai/scan', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: 'image/jpeg', data: b64 } }
-          ]
-        }]
-      })
+      body: { mode: 'receipt', imageBase64: b64, mimeType: 'image/jpeg', userApiKey: userKey || undefined }
     });
-    if (!r.ok) throw new Error('Gemini ' + r.status);
-    const d = await r.json();
-    const parts = ((((d.candidates || [])[0] || {}).content || {}).parts) || [];
-    let raw = parts.map(p => p.text || '').join('').trim();
-    raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/, '').trim();
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || !parsed.length) {
-      toastShort('Keine Artikel auf dem Bon erkannt');
-      return;
-    }
+    const parsed = Array.isArray(out.items) ? out.items : [];
+    if (!parsed.length) { toastShort('Keine Artikel auf dem Bon erkannt'); return; }
 
     bonCandidates = parsed.map(p => ({
       checked: true,
@@ -1126,7 +1131,12 @@ async function bonErkennen(input) {
     renderBonModal();
     $('bonDlg').showModal();
   } catch (e) {
-    toastShort('Kassenbon-Erkennung fehlgeschlagen: ' + e.message);
+    if (String(e.message).includes('GEMINI_KEY_MISSING')) {
+      toastShort('Bitte eigenen Gemini-Key im Account hinterlegen');
+      openAccount();
+    } else {
+      toastShort('Kassenbon-Erkennung fehlgeschlagen: ' + e.message);
+    }
   }
 }
 
@@ -1211,6 +1221,7 @@ function importBonItems() {
   render();
   toastShort(added + ' neu, ' + updated + ' erhöht');
 }
+
 let scanStream = null, scanInt = null;
 async function scanStart() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toastShort('Kamera nicht unterstützt'); return; }
@@ -1255,7 +1266,7 @@ function handleBarcode(code) {
 function toastShort(msg) {
   const el = document.createElement('div');
   el.textContent = msg;
-el.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#2d2618;color:#fff;padding:.55rem .95rem;border-radius:10px;font-size:.84rem;z-index:120;max-width:90vw;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+  el.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#2d2618;color:#fff;padding:.55rem .95rem;border-radius:10px;font-size:.84rem;z-index:120;max-width:90vw;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.2)';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2400);
 }
