@@ -61,12 +61,12 @@
     border-radius:12px; font-size:1.1rem; background:#fff;
   }
 
-  /* Horizontale Filter-Pills */
+ 
+ /* Mehrzeilige Filter-Pills + Dropdown */
   .chips {
-    display:flex; gap:.35rem; overflow-x:auto; padding-bottom:.4rem; margin-bottom:.4rem;
-    scrollbar-width:none;
+    display:flex; flex-wrap:wrap; gap:.35rem; align-items:center;
+    margin-bottom:.55rem;
   }
-  .chips::-webkit-scrollbar { display:none; }
   .chip {
     flex:none; font-size:.8rem; padding:.32rem .72rem; border-radius:999px;
     border:1px solid var(--line); background:#fff; color:var(--text); cursor:pointer;
@@ -74,11 +74,12 @@
   }
   .chip.active { background:var(--text); color:#fff; border-color:var(--text); font-weight:600; }
   .chip.alert.active { background:var(--red); border-color:var(--red); }
-
-  /* Sekundäre Aktionen */
-  .quick-tools { display:flex; gap:.4rem; margin-bottom:.6rem; }
-  .quick-tools button { flex:1; font-size:.8rem; padding:.42rem .5rem; background:#fff; border-radius:10px; }
-
+  .chip-select {
+    font-size:.8rem; padding:.32rem .6rem; border-radius:999px;
+    border:1px solid var(--line); background:#fff; color:var(--text);
+    cursor:pointer; max-width:100%;
+  }
+  .chip-select.active { background:var(--text); color:#fff; border-color:var(--text); font-weight:600; }
   /* Listen & Artikel-Karten */
   .ort-head { display:flex; align-items:center; margin:1rem 0 .4rem .15rem; }
   .ort-head b { font-size:.92rem; color:var(--text); letter-spacing:.01em; }
