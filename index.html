@@ -812,15 +812,55 @@ function setFilter(f) { activeFilter = f; render(); }
 function renderFilters(alertCount) {
   const el = $('filterChips');
   if (!el) return;
-  let html = '<button class="chip' + (activeFilter === 'ALL' ? ' active' : '') + '" onclick="setFilter(\'ALL\')">Alle (' + items.length + ')</button>';
+  el.innerHTML = '';
+
+  const MAX_VISIBLE_ORTE = 5; // Anzahl direkter Lagerort-Buttons vor dem Dropdown
+
+  const addChip = (label, value, isAlertChip) => {
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (isAlertChip ? ' alert' : '') + (activeFilter === value ? ' active' : '');
+    btn.textContent = label;
+    btn.onclick = () => setFilter(value);
+    el.appendChild(btn);
+  };
+
+  addChip('Alle (' + items.length + ')', 'ALL', false);
   if (alertCount > 0 || activeFilter === 'ALERT') {
-    html += '<button class="chip alert' + (activeFilter === 'ALERT' ? ' active' : '') + '" onclick="setFilter(\'ALERT\')">⚠️ Knapp / MHD (' + alertCount + ')</button>';
+    addChip('⚠️ Knapp / MHD (' + alertCount + ')', 'ALERT', true);
   }
-  orte.forEach(o => {
+
+  const visibleOrte = orte.slice(0, MAX_VISIBLE_ORTE);
+  const moreOrte = orte.slice(MAX_VISIBLE_ORTE);
+
+  visibleOrte.forEach(o => {
     const cnt = items.filter(it => (it.ort || 'Sonstiges') === o).length;
-    html += '<button class="chip' + (activeFilter === o ? ' active' : '') + '" onclick="setFilter(\'' + esc(o).replace(/'/g, "\\'") + '\')">' + esc(o) + (cnt ? ' (' + cnt + ')' : '') + '</button>';
+    addChip(o + (cnt ? ' (' + cnt + ')' : ''), o, false);
   });
-  el.innerHTML = html;
+
+  if (moreOrte.length > 0) {
+    const sel = document.createElement('select');
+    const isMoreActive = moreOrte.includes(activeFilter);
+    sel.className = 'chip-select' + (isMoreActive ? ' active' : '');
+
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = isMoreActive ? 'Weitere Orte …' : 'Weitere Orte (' + moreOrte.length + ') …';
+    sel.appendChild(defOpt);
+
+    moreOrte.forEach(o => {
+      const cnt = items.filter(it => (it.ort || 'Sonstiges') === o).length;
+      const opt = document.createElement('option');
+      opt.value = o;
+      opt.textContent = o + (cnt ? ' (' + cnt + ')' : '');
+      if (activeFilter === o) opt.selected = true;
+      sel.appendChild(opt);
+    });
+
+    sel.onchange = () => {
+      setFilter(sel.value || 'ALL');
+    };
+    el.appendChild(sel);
+  }
 }
 
 function render() {
