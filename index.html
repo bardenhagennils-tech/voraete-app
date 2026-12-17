@@ -1040,4 +1040,25 @@ function handleBarcode(code) {
 function toastShort(msg) {
   const el = document.createElement('div');
   el.textContent = msg;
-  el.style.cssText = 'position:fixed;left:50%;bottom:84px;
+el.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#2d2618;color:#fff;padding:.55rem .95rem;border-radius:10px;font-size:.84rem;z-index:120;max-width:90vw;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2400);
+}
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && awaitingPromoReturn) {
+    awaitingPromoReturn = false;
+    await loadMe();
+    await pullWorker();
+    closeUpgrade();
+    toastShort('Kontingent aktualisiert');
+  }
+});
+
+load();
+render();
+$('userName').textContent = '👤 ' + userName();
+loadMe().then(() => syncNow());
+</script>
+</body>
+</html>
