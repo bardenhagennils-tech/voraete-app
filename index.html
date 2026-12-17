@@ -153,7 +153,17 @@
   #scanOverlay video { flex:1; width:100%; object-fit:cover; }
   #scanBar { color:#fff; text-align:center; padding:.8rem; font-size:.9rem; }
   #scanBar button { margin-left:.6rem; }
-
+.bon-row {
+    display:flex; align-items:center; gap:.45rem;
+    background:var(--bg); border:1px solid var(--line);
+    border-radius:10px; padding:.45rem .55rem;
+  }
+  .bon-row input[type="checkbox"] { width:1.15rem; height:1.15rem; accent-color:var(--accent); flex:none; margin:0; }
+  .bon-fields { flex:1; min-width:0; display:flex; flex-direction:column; gap:.3rem; }
+  .bon-fields input, .bon-fields select { padding:.32rem .45rem; font-size:.82rem; border-radius:7px; }
+  .bon-sub { display:flex; gap:.3rem; }
+  .bon-sub input { width:3.6rem; flex:none; }
+  .bon-sub select { flex:1; min-width:0; }
   /* Affiliate-Banner */
   .promo-card { background:#fffdf8; border:1px solid #e6dac3; border-radius:12px; padding:.65rem .75rem; margin-top:1rem; display:flex; align-items:center; gap:.65rem; }
   .promo-body { flex:1; min-width:0; }
@@ -188,9 +198,11 @@
 
   <div class="chips" id="filterChips"></div>
 
-  <div class="quick-tools">
+<div class="quick-tools">
     <button onclick="kochenDialog()">👨‍🍳 Rezept kochen</button>
     <button onclick="ortDialog()">＋ Lagerort</button>
+    <button onclick="$('bonFile').click()">🧾 Kassenbon</button>
+    <input type="file" id="bonFile" accept="image/*" capture="environment" style="display:none" onchange="bonErkennen(this)">
   </div>
 
   <div id="list"></div>
@@ -289,7 +301,19 @@
   </div>
   <div id="upgradeBox"></div>
 </dialog>
-
+<!-- Kassenbon-Import -->
+<dialog id="bonDlg">
+  <div class="dlg-head">
+    <b>🧾 Kassenbon übernehmen</b>
+    <button class="dlg-close" onclick="closeBonDlg()">✕</button>
+  </div>
+  <div class="hint" id="bonStatus" style="margin:0 0 .6rem"></div>
+  <div id="bonList" style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:.45rem"></div>
+  <div class="frow" style="margin-top:.85rem">
+    <button class="ghost" onclick="toggleAllBon()" id="bonToggleBtn" style="flex:.9">Alle abwählen</button>
+    <button class="primary" onclick="importBonItems()" style="flex:1.2">Ausgewählte speichern</button>
+  </div>
+</dialog>
 <script>
 const APP_VERSION = 'v4-ui';
 const TKEY = 'gh-token';
@@ -1036,7 +1060,157 @@ async function fotoErkennen(input) {
     openItemModal(null, name.replace(/^["']+|["']+$/g, ''));
   } catch (e) { toastShort('Bilderkennung fehlgeschlagen'); }
 }
+// ---------- Kassenbon-Scanner ----------
+let bonCandidates = [];
 
+async function bonErkennen(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  const key = localStorage.getItem(GKEY);
+  if (!key) { alert('Kein Gemini-Key gefunden (localStorage: gemini-key).'); return; }
+  toastShort('Kassenbon wird ausgewertet …');
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = URL.createObjectURL(file);
+    });
+    const sc = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * sc);
+    c.height = Math.round(img.height * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+
+    const prompt = [
+      'Extrahiere alle gekauften Lebensmittel und Haushaltsartikel von diesem Kassenbon.',
+      'Ignoriere Pfand, Summe, MwSt, Rabattzeilen, Kartenzahlung, Tüten und Nicht-Artikel.',
+      'Antworte ausschließlich als gültiges JSON-Array ohne Markdown-Formatierung:',
+      '[{"name":"Hafermilch","menge":"1","einheit":"l"}]',
+      'Erlaubte Einheiten: Pkg, Stk, g, kg, ml, l, Gl, Ds, El, Tl.'
+    ].join(' ');
+
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+          ]
+        }]
+      })
+    });
+    if (!r.ok) throw new Error('Gemini ' + r.status);
+    const d = await r.json();
+    const parts = ((((d.candidates || [])[0] || {}).content || {}).parts) || [];
+    let raw = parts.map(p => p.text || '').join('').trim();
+    raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/, '').trim();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || !parsed.length) {
+      toastShort('Keine Artikel auf dem Bon erkannt');
+      return;
+    }
+
+    bonCandidates = parsed.map(p => ({
+      checked: true,
+      name: String(p.name || '').trim(),
+      menge: String(p.menge || '1').replace(',', '.'),
+      einheit: ['Pkg','Stk','g','kg','ml','l','Gl','Ds','El','Tl'].includes(p.einheit) ? p.einheit : 'Stk',
+      ort: orte[0] || 'Sonstiges'
+    })).filter(x => x.name);
+
+    renderBonModal();
+    $('bonDlg').showModal();
+  } catch (e) {
+    toastShort('Kassenbon-Erkennung fehlgeschlagen: ' + e.message);
+  }
+}
+
+function renderBonModal() {
+  const list = $('bonList');
+  if (!list) return;
+  $('bonStatus').textContent = bonCandidates.length + ' Artikel erkannt. Hake ab, was nicht übernommen werden soll:';
+  list.innerHTML = bonCandidates.map((it, idx) => {
+    const einhOpts = ['Pkg','Stk','g','kg','ml','l','Gl','Ds','El','Tl']
+      .map(u => '<option' + (u === it.einheit ? ' selected' : '') + '>' + u + '</option>').join('');
+    const ortOpts = orte
+      .map(o => '<option' + (o === it.ort ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+    return '<div class="bon-row">' +
+      '<input type="checkbox" ' + (it.checked ? 'checked' : '') + ' onchange="bonCandidates[' + idx + '].checked=this.checked;updateBonToggleBtn()">' +
+      '<div class="bon-fields">' +
+        '<input value="' + esc(it.name) + '" onchange="bonCandidates[' + idx + '].name=this.value.trim()">' +
+        '<div class="bon-sub">' +
+          '<input inputmode="decimal" value="' + esc(it.menge) + '" onchange="bonCandidates[' + idx + '].menge=this.value.trim()">' +
+          '<select onchange="bonCandidates[' + idx + '].einheit=this.value">' + einhOpts + '</select>' +
+          '<select onchange="bonCandidates[' + idx + '].ort=this.value">' + ortOpts + '</select>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  updateBonToggleBtn();
+}
+
+function updateBonToggleBtn() {
+  const allChecked = bonCandidates.length > 0 && bonCandidates.every(x => x.checked);
+  $('bonToggleBtn').textContent = allChecked ? 'Alle abwählen' : 'Alle auswählen';
+}
+
+function toggleAllBon() {
+  const target = !bonCandidates.every(x => x.checked);
+  bonCandidates.forEach(x => { x.checked = target; });
+  renderBonModal();
+}
+
+function closeBonDlg() { $('bonDlg').close(); }
+
+function importBonItems() {
+  const selected = bonCandidates.filter(x => x.checked && x.name);
+  if (!selected.length) { toastShort('Keine Artikel ausgewählt'); return; }
+
+  const now = Date.now();
+  if (syncMode() === 'worker' && accToken() && !isUnlimitedUser()) {
+    const u = accUser();
+    const limit = (currentQuota && currentQuota.limit) || (u && u.itemLimit) || 40;
+    const remaining = Math.max(0, limit - items.length);
+    if (selected.length > remaining) {
+      closeBonDlg();
+      openUpgrade(selected.length - remaining);
+      return;
+    }
+  }
+
+  let added = 0, updated = 0;
+  selected.forEach(sel => {
+    const existing = matchItem(sel.name);
+    if (existing && unitOk(existing.einheit, sel.einheit)) {
+      const m = num(existing.menge) + num(sel.menge || 1);
+      existing.menge = String(Math.round(m * 100) / 100);
+      existing.upd = now;
+      updated++;
+    } else {
+      items.push({
+        key: 'v-' + now.toString(36) + Math.random().toString(36).slice(2, 6),
+        name: sel.name,
+        menge: sel.menge || '1',
+        einheit: sel.einheit,
+        mindest: '',
+        ort: sel.ort || orte[0],
+        mhd: '',
+        upd: now
+      });
+      added++;
+    }
+  });
+
+  closeBonDlg();
+  saveLocal();
+  render();
+  toastShort(added + ' neu, ' + updated + ' erhöht');
+}
 let scanStream = null, scanInt = null;
 async function scanStart() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toastShort('Kamera nicht unterstützt'); return; }
